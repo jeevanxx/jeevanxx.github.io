@@ -391,6 +391,26 @@
     @media (min-width: 768px) { .event-line::before { left: 23px; } }
   </style>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Phones / tablets: lighter visuals so the page always draws (less GPU memory)
+    window.LITE = matchMedia('(hover: none) and (pointer: coarse)').matches || innerWidth < 768;
+    if (window.LITE) document.documentElement.classList.add('lite');
+  </script>
+  <style>
+    /* Lite mode: no 3D flips, no full-page WebGL background, flat layers */
+    html.lite .reveal, html.lite .reveal.flip3d { transform: translateY(22px) !important; transition: opacity .6s ease, transform .6s ease !important; }
+    html.lite .reveal.is-visible { transform: none !important; }
+    html.lite .tilt, html.lite .flip-card, html.lite .biz-card { transform-style: flat; }
+    html.lite .tilt::after, html.lite .card3d::before { display: none; }
+    html.lite .depth-img, html.lite .depth-text { transform: none !important; will-change: auto !important; }
+    html.lite #bg3d { display: none; }
+    html.lite body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-image: radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / .55), transparent 60%), radial-gradient(1px 1px at 72% 12%, rgb(255 255 255 / .45), transparent 60%),
+        radial-gradient(1.5px 1.5px at 86% 46%, rgb(255 255 255 / .5), transparent 60%), radial-gradient(1px 1px at 34% 62%, rgb(255 255 255 / .4), transparent 60%),
+        radial-gradient(1px 1px at 58% 84%, rgb(255 255 255 / .45), transparent 60%), radial-gradient(1px 1px at 8% 78%, rgb(255 255 255 / .35), transparent 60%),
+        radial-gradient(60% 40% at 85% 10%, rgb(var(--color-primary) / .12), transparent 70%), radial-gradient(50% 40% at 10% 90%, rgb(var(--color-secondary) / .08), transparent 70%); }
+    html.lite.light body::after { opacity: .5; }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased selection:bg-secondary-container selection:text-on-secondary-container">
@@ -1003,7 +1023,13 @@
       if (typeof IntersectionObserver !== 'function') return;
       const io = new IntersectionObserver(entries => entries.forEach(e => {
         if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
-      }), { threshold: 0.12 });
+      }), window.LITE ? { threshold: 0, rootMargin: '0px 0px 10% 0px' } : { threshold: 0.12 });
+      if (window.LITE) {   // safety net on phones: anything scrolled into view is always shown
+        let tick = false;
+        const sweep = () => { tick = false; document.querySelectorAll('.reveal:not(.is-visible)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight * 1.1) el.classList.add('is-visible'); }); };
+        addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(sweep); } }, { passive: true });
+        setInterval(sweep, 1500);
+      }
       window.observeReveal = els => els.forEach((el, i) => {
         el.classList.add('reveal'); el.style.transitionDelay = `${Math.min(i % 6, 5) * 70}ms`;
         if (el.matches('.project-card, .highlight-card, #eventList > article')) { el.classList.add('flip3d'); el.style.setProperty('--ry', `${i % 2 ? 12 : -12}deg`); }
@@ -2017,7 +2043,7 @@
         return;
       }
       document.getElementById('neuralCanvas')?.remove();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(window.LITE ? 1 : Math.min(window.devicePixelRatio, 2));
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -2257,6 +2283,7 @@
        ===================================================================== */
     (function initBackground3D() {
       const canvas = document.getElementById('bg3d');
+      if (window.LITE) { canvas && canvas.remove(); return; }
       if (!canvas || !window.THREE) { canvas && canvas.remove(); return; }
       let renderer;
       try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' }); }
