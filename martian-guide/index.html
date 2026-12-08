@@ -1777,7 +1777,8 @@ $("tour").insertAdjacentHTML("beforebegin",`<aside id="ask" class="panel right w
   <div id="a-log" class="alog" aria-live="polite"></div>
   <div id="a-chips" class="achips"></div>
   <form id="a-form" class="aform" autocomplete="off"><input id="a-in" type="text" aria-label="Ask the Mission Assistant" placeholder="Ask about geology, ice, radiation, terrain or your route"><button class="btn-primary" type="submit">Ask</button></form>
-  <p class="note">Rule-based assistant. It answers only from Martian Guide data and says so when that data doesn't exist. Resource figures are simulated educational estimates.</p>
+  <div class="aimode"><label><input type="checkbox" id="a-ai"> AI mode <span class="lbl s">BETA</span></label><button type="button" id="a-key">Set Gemini key</button></div>
+  <p class="note" id="a-note">Rule-based assistant. It answers only from Martian Guide data and says so when that data doesn't exist. Resource figures are simulated educational estimates.</p>
 </aside>`);
 A.panels.push("ask");
 $("btn-ask").onclick=()=>{const on=$("ask").hidden;openPanel("ask",on);if(on){if(typeof stopAuto==="function")stopAuto();renderCtx();renderChips();if(!$("a-log").children.length)greet();setTimeout(()=>$("a-in").focus(),50)}};
@@ -2021,7 +2022,69 @@ function renderChips(){const R=route(),c=R?["Emergency: oxygen is low","Rover br
 $("a-form").onsubmit=e=>{e.preventDefault();const v=$("a-in").value;$("a-in").value="";ask(v)};
 // keep the context line fresh when the user clicks Mars or edits a route
 const baseShowInfo2=showInfo;showInfo=function(){baseShowInfo2.apply(this,arguments);if(!$("ask").hidden)renderCtx()};
-window._ask=ask;
+
+// ---------- AI mode (bring your own free Gemini key; the key stays in this browser) ----------
+const AIK="mg_gemini_key",AIM="mg_gemini_model",AION="mg_ai_on";
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const strip=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();
+function aiUI(){const on=LS.get(AION)==="1"&&!!LS.get(AIK);$("a-ai").checked=on;$("a-key").textContent=LS.get(AIK)?"Change / remove key":"Set Gemini key";
+ $("a-note").textContent=on?"AI mode: a Google Gemini model writes the answer, using only facts that Martian Guide pulls from its own data for this place and route. It can still make mistakes, so check the listed facts. Educational only, not an astronaut safety system.":"Rule-based assistant. It answers only from Martian Guide data and says so when that data doesn't exist. Resource figures are simulated educational estimates."}
+function keyDialog(){const box=document.createElement("div");box.className="lightbox";box.id="ai-key";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Gemini API key");
+ box.innerHTML=`<div class="lb-in" style="max-width:460px;padding:20px 22px"><button class="x" aria-label="Close">×</button><h2 style="margin:0 0 8px">AI mode: your Gemini key</h2>
+ <p class="note">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and paste it here. It is saved <b>only in this browser</b> and sent only to Google's Gemini API when you ask a question. It is never part of Martian Guide's code. Don't use AI mode on a shared computer.</p>
+ <input id="ai-k" type="password" autocomplete="off" placeholder="Paste your Gemini API key" style="width:100%;margin:8px 0;padding:8px;background:#0e1013;border:1px solid #242830;color:#e2e8f0;border-radius:4px">
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-primary" id="ai-save" type="button">Save and turn on AI mode</button>${LS.get(AIK)?'<button id="ai-del" type="button">Remove key</button>':""}</div><p class="note" id="ai-msg"></p></div>`;
+ document.body.appendChild(box);const close=()=>{box.remove();aiUI()};box.querySelector(".x").onclick=close;box.onclick=e=>{if(e.target===box)close()};
+ box.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close()}});
+ $("ai-save").onclick=async()=>{const k=$("ai-k").value.trim();if(!k){$("ai-msg").textContent="Paste a key first.";return}$("ai-msg").textContent="Checking the key…";
+  try{const m=await pickModel(k,true);LS.set(AIK,k);LS.set(AIM,m);LS.set(AION,"1");$("ai-msg").textContent="Key works. Using "+m+".";setTimeout(close,700)}catch(e){$("ai-msg").textContent="That key didn't work: "+e.message}};
+ if($("ai-del"))$("ai-del").onclick=()=>{LS.set(AIK,null);LS.set(AIM,null);LS.set(AION,null);close()};setTimeout(()=>$("ai-k").focus(),30)}
+async function pickModel(key,fresh){if(!fresh&&LS.get(AIM))return LS.get(AIM);
+ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}});
+ if(!r.ok){let m="error "+r.status;try{m=(await r.json()).error.message||m}catch(e){}throw new Error(m)}
+ const j=await r.json(),ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace(/^models\//,""));
+ const good=ok.filter(n=>/flash/.test(n)&&!/lite|live|tts|image|audio|exp|preview|thinking|embed/.test(n));
+ const ver=n=>{const m=n.match(/(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};good.sort((a,b)=>ver(b)-ver(a)||a.length-b.length);
+ const m=good[0]||ok.find(n=>/flash/.test(n))||ok[0];if(!m)throw new Error("no text model available for this key");return m}
+function gatherFacts(q){const F=[],seen=new Set(),push=(t,src)=>{t=strip(t);if(!t||seen.has(t))return;seen.add(t);F.push({t:t.slice(0,700),src:(src||[]).join("; ")})};
+ const P=place(""),R=route();push(`Current place: ${P.name} (${P.src}).`,[]);
+ const qs=["What rock is this?","Is there water ice here?","When is sunset here?","Is the ground steep or soft?","Could a base go here?","What layer am I looking at?"];
+ if(R)qs.push("Can I get back to base?","Which path uses least oxygen?","Radiation on my walk?");
+ for(const x of [q,...qs]){try{const a=answer(x);if(a&&a.t)push(a.t,a.src)}catch(e){}}
+ if(R){try{const G=window._atlasAPI.range&&window._atlasAPI.range();push(`Route: ${R.km.toFixed(1)} km, ${R.need.toFixed(1)} h needed, suit time minus reserve ${R.lim.toFixed(1)} h, oxygen ${Math.round(R.used.o2)} g of ${Math.round(R.caps.o2)} g${G?` (likely range ${Math.round(G.lo.used.o2)}-${Math.round(G.hi.used.o2)} g)`:""}, steepest slope ${R.maxSl.toFixed(0)} degrees${R.pnr!=null?`, turn back needed at ${R.S[R.pnr].km.toFixed(1)} km`:""}. Resource figures are simulated educational estimates.`,["Martian Guide Marswalk model"])}catch(e){}}
+ return F.slice(0,14)}
+const HIST=[];
+async function aiAnswer(q){const key=LS.get(AIK);const model=await pickModel(key,false);const F=gatherFacts(q);
+ const sys=`You are the Mission Assistant inside Martian Guide, an educational Mars survival-planning web app built on NASA and ESA data.
+Rules:
+- Use the numbered FACTS for anything about this place, this route, measurements or numbers. Never invent numbers, place data or measurements. If the FACTS don't cover something, say so plainly.
+- You may add well-established general knowledge about Mars and spaceflight safety, but clearly as general knowledge, without new numbers about this place.
+- Cite facts you use like [F2].
+- Only answer questions about Mars, space exploration, astronaut survival or this app. Politely decline anything else.
+- This is educational, not an operational safety system. For emergencies, give clear numbered steps and say to follow real mission procedures.
+- Plain, friendly English for beginners. At most about 150 words.`;
+ const ctx="FACTS:\n"+F.map((f,i)=>`[F${i+1}] ${f.t}${f.src?` (source: ${f.src})`:""}`).join("\n");
+ const contents=[...HIST.slice(-4),{role:"user",parts:[{text:ctx+"\n\nQUESTION: "+q}]}];
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
+ let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},
+  body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents,generationConfig:{temperature:.3,maxOutputTokens:700}})})}finally{clearTimeout(tm)}
+ if(!r.ok){let m="error "+r.status;try{m=(await r.json()).error.message||m}catch(e){}if(r.status===404)LS.set(AIM,null);throw new Error(m)}
+ const j=await r.json(),txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();if(!txt)throw new Error("empty answer");
+ HIST.push({role:"user",parts:[{text:q}]},{role:"model",parts:[{text:txt}]});
+ const used=[...new Set([...txt.matchAll(/\[F(\d+)\]/g)].map(m=>+m[1]))].filter(n=>F[n-1]);
+ const html=esc(txt).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^\s*[-*] /gm,"• ").replace(/\n/g,"<br>");
+ const facts=used.length?`<details class="aifacts"><summary>Facts used (${used.length})</summary>${used.map(n=>`<p><b>F${n}</b> ${esc(F[n-1].t)}${F[n-1].src?` <i>${esc(F[n-1].src)}</i>`:""}</p>`).join("")}</details>`:"";
+ return{html:`<span class="lbl d">AI · ${esc(model)}</span> ${html}${facts}`,src:[...new Set(used.map(n=>F[n-1].src).filter(Boolean))]}}
+const ruleAsk=ask;
+ask=async function(q){q=(q||"").trim();if(!q)return;const on=LS.get(AION)==="1"&&LS.get(AIK);if(!on)return ruleAsk(q);
+ add("me",esc(q));const wait=document.createElement("div");wait.className="amsg bot";wait.innerHTML='<div class="abody"><span class="aiwait">Thinking with Martian Guide data…</span></div>';$("a-log").appendChild(wait);$("a-log").scrollTop=$("a-log").scrollHeight;
+ try{const r=await aiAnswer(q);wait.remove();add("bot",r.html,r.src)}catch(e){wait.remove();let r;try{r=answer(q)}catch(x){r={t:"I couldn't answer that.",src:[]}}
+  add("bot",`<span class="lbl s">AI unavailable</span> ${esc(e.name==="AbortError"?"the AI took too long":e.message)}. Here is the rule-based answer instead:<br>${r.t}`,r.src,r.acts)}
+ renderCtx();renderChips()};
+$("a-form").onsubmit=e=>{e.preventDefault();const v=$("a-in").value;$("a-in").value="";ask(v)};
+$("a-ai").onchange=()=>{if($("a-ai").checked&&!LS.get(AIK)){$("a-ai").checked=false;keyDialog();return}LS.set(AION,$("a-ai").checked?"1":null);aiUI()};
+$("a-key").onclick=keyDialog;aiUI();
+window._ask=q=>ask(q);
 window._sosMenu=()=>{if($("ask").hidden)$("btn-ask").click();add("bot","<b>Simulate an emergency.</b> Pick a situation. I'll answer from your Marswalk plan and the map data. Click Mars first to set where the astronaut is.",[],["My suit is leaking","I'm lost","Dust storm coming","Rover broke down","It's getting dark","Solar flare warning","My crewmate is hurt"].map(x=>({l:x,f:()=>ask(x)})))};
 })();
 </script>
@@ -2351,6 +2414,10 @@ button,.btnlink{font-family:"Inter",sans-serif!important;font-weight:500!importa
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){#sharp-load{top:170px}}
 .rng{font:11px "JetBrains Mono",monospace;color:#8b949e;margin:-2px 0 6px 0}.rng .rngw{color:#d29922}
+.aimode{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 0;font-size:12px}.aimode label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.aimode button{font-size:11.5px!important;padding:4px 8px!important;min-height:0!important}
+.aifacts{margin-top:6px;font-size:11.5px;color:#8b949e}.aifacts summary{cursor:pointer;color:#388bfd}.aifacts p{margin:4px 0}
+.aiwait{color:#8b949e;font-style:italic}
 /* keep zoom buttons clear of an open right-hand panel */
 @media(min-width:761px){.nav{transition:right .35s var(--spring)}
 .atlas:has(.panel.right:not([hidden])) .nav{right:330px}

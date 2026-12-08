@@ -64,6 +64,10 @@ Open **About the data → Scientific validation** in the app for every formula a
 
 > Martian Guide is an educational research prototype, not an operational astronaut safety system.
 
+## Mission Assistant: two modes
+- **Rule-based (default):** answers only from Martian Guide's own data, no internet AI involved.
+- **AI mode (optional, beta):** paste your own free Google Gemini key (aistudio.google.com/apikey). The key is saved only in your browser and sent only to Google's Gemini API. For each question the app first gathers numbered facts from its own data for the current place and route; the AI must answer from those facts, cite them ([F1], [F2]…) and say when the data doesn't cover something. If the AI fails, the rule-based answer is shown instead.
+
 ## Use of AI
 In line with the Space Apps rule to state where and how AI tools were used:
 - **My part:** I chose the challenge, decided what the app should do (Marswalk planner, turn-back point, science stops, layers, demo), reviewed every version and directed the changes.
