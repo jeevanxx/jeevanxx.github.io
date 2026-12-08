@@ -1,11 +1,28 @@
 # Martian Guide
 
+![Martian Guide: sharp 3D view of Valles Marineris from NASA MRO CTX imagery](docs/hero.jpg)
+
+**Live app:** https://jeevanxx.github.io/martian-guide/ · **30-second video:** [docs/martian-guide-30s.mp4](docs/martian-guide-30s.mp4)
+
+### Quick start (2 minutes)
+1. Open the live app and press **Explore the planet** (or **Demo** for a guided tour).
+2. Zoom into Valles Marineris or Gale crater: sharp 5 m orbital imagery streams in.
+3. Open **Marswalk** → **Jezero crater** to see a planned walk, its turn-back point and oxygen with a likely range.
+4. Press **SIM → Dust storm** for emergency guidance, then **Generate mission debrief**.
+
+| Plan a walk | Mission debrief | Phone |
+|---|---|---|
+| ![Marswalk at Jezero](docs/marswalk.jpg) | ![Mission debrief](docs/debrief.jpg) | ![Phone layout](docs/phone.jpg) |
+
+
 **Live:** https://jeevanxx.github.io/martian-guide/
 
 A 3D map of Mars for planning a **Marswalk**, built for the NASA Space Apps Challenge 2026 (*Interplanetary Survival Guide: Martian Map*).
 It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odyssey, Mars Reconnaissance Orbiter, Curiosity and Perseverance) and ESA's Mars Express (HRSC terrain blend, OMEGA minerals) so an astronaut can plan a route, its science stops and its safety margins.
 
 ## What it does
+- **Sharp zoom everywhere:** below 700 km altitude the globe streams the Caltech Murray Lab CTX mosaic (about 5 m per pixel, NASA MRO), coloured with the Viking mosaic; below 25 km at the Curiosity site it switches to HiRISE (under 1 m per pixel). A loading indicator shows while imagery arrives.
+- **Likely ranges:** oxygen, cooling water and rover energy are shown with a likely range (energy model −20% / +30%), not just one number.
 - **Marswalk planner:** drop waypoints and science stops. It works out distance, climb, slopes, suit time and when you're back, and marks a **turn-back point** when a walk is too long.
 - **Safer path:** a route search over the terrain that stays under your slope limit.
 - **Science stops:** suggested objectives from the data under each stop (water-formed minerals, rock unit, bedrock vs dust, ice, Perseverance's real drives).

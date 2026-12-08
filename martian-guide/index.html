@@ -631,7 +631,7 @@ const fmtKm=k=>k<10?k.toFixed(1)+" km":n0(k)+" km";
 // ---------- renderer and scene
 const host=$("globe"),labelLayer=$("labels");
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setClearColor(0x07050a);
+renderer.setPixelRatio(Math.min(innerWidth<760?1.5:2,devicePixelRatio));renderer.setClearColor(0x07050a);
 host.prepend(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.0005,300);
 const starU={uT:{value:0},uO:{value:.75},uPR:{value:Math.min(2,devicePixelRatio)}};
