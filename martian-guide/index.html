@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%23c1440e%27/%3E%3Cellipse cx=%2716%27 cy=%2716%27 rx=%2715%27 ry=%274%27 fill=%27none%27 stroke=%27%2300f0ff%27 stroke-width=%271.5%27/%3E%3C/svg%3E"></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8>
 <title>Martian Guide</title>
 <meta property="og:title" content="Martian Guide: plan the first walk on Mars">
 <meta property="og:description" content="Interactive 3D map of Mars built on NASA and ESA data: where humans could live, buried ice, geology and a walk planner with simulated suit oxygen and safe turn-back points. NASA Space Apps 2026 concept prototype.">
@@ -1467,7 +1467,7 @@ window._atlasAPI={ti:(la,lo)=>gridAt(TI,la,lo),dci:(la,lo)=>gridAt(DCI,la,lo),gr
 const TREK_BASE="https://trek.nasa.gov/tiles/Mars/EQ/",TREK_TILE=(L,z,r,c,ext)=>`${TREK_BASE}${L}/1.0.0/default/default028mm/${z}/${r}/${c}.${ext}`;
 // each entry verified against its WMTSCapabilities.xml (format, deepest zoom, coverage)
 const TREK=[
- {id:"ctx",name:"CTX global mosaic",sub:"MRO CTX · about 5 m",url:(z,r,c)=>`https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX/MapServer/tile/${z}/${r}/${c}`,ts:512,z:12,credit:"NASA/JPL/MSSS/Caltech Murray Lab/Esri (beta01 mosaic, listed in Mars Trek)"},
+ {id:"ctx",name:"CTX global mosaic",sub:"MRO CTX · about 5 m",url:(z,r,c)=>`https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX1/MapServer/tile/${z}/${r}/${c}`,ts:512,z:12,credit:"NASA/JPL/MSSS/Caltech Murray Lab/Esri (beta01 mosaic, listed in Mars Trek)"},
  {id:"hrsc",name:"MOLA + HRSC colour relief",sub:"MGS MOLA + Mars Express HRSC · 200 m",L:"Mars_MOLA_blend200ppx_HRSC_ClrShade_clon0dd_200mpp_lzw",ext:"jpg",z:8,credit:"MOLA: NASA/GSFC · HRSC: ESA/DLR/FU Berlin · blend: USGS"},
  {id:"vik",name:"Viking colour mosaic",sub:"Viking Orbiters · 232 m",L:"Mars_Viking_MDIM21_ClrMosaic_global_232m",ext:"jpg",z:7,credit:"NASA Viking Orbiter imagery, MDIM 2.1 mosaic by USGS"},
  {id:"thd",name:"THEMIS infrared, day",sub:"Mars Odyssey THEMIS · 100 m",L:"THEMIS_DayIR_ControlledMosaics_100m_v2_oct2018",ext:"png",z:9,bbox:[-180,-65,180,65],credit:"NASA/JPL-Caltech/Arizona State University"},
@@ -1483,12 +1483,12 @@ function globalTex(t){const cv=document.createElement("canvas");cv.width=2048;cv
  if(!t.local)for(let r=0;r<n;r++)for(let c=0;c<2*n;c++){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{x.drawImage(im,c*ts*2048/(2*n*ts),r*ts*1024/(n*ts),2048/(2*n),1024/n);tex.needsUpdate=true;okTiles++;stat()};im.onerror=()=>{errs++;stat()};im.src=url(t,g,r,c)}
  return{tex,ready:true,keep:true,t:0}}
 // close-up patch: tiles for the area around the camera, re-requested as you move
-const pMat=new THREE.ShaderMaterial({uniforms:{map:{value:blank},rect:{value:new THREE.Vector4(0,0,1,1)},ov:SH.ov,ovOn:SH.ovOn,haze:SH.haze},vertexShader:VS,
- fragmentShader:FS.replace("vec3 c=texture2D(map,l).rgb;","vec4 t4=texture2D(map,l);if(t4.a<.5||l.x<0.||l.y<0.||l.x>1.||l.y>1.)discard;vec3 c=t4.rgb;"),polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24});
+const pMat=new THREE.ShaderMaterial({uniforms:{tint:{value:0},base:{value:blank},map:{value:blank},rect:{value:new THREE.Vector4(0,0,1,1)},ov:SH.ov,ovOn:SH.ovOn,haze:SH.haze},vertexShader:VS.replace("vD=-mv.z;","mv.xyz*=.97;vD=-mv.z;"),
+ fragmentShader:FS.replace("uniform sampler2D map;","uniform sampler2D map;uniform float tint;uniform sampler2D base;").replace("vec3 c=texture2D(map,l).rgb;","vec4 t4=texture2D(map,l);if(t4.a<.5||l.x<0.||l.y<0.||l.x>1.||l.y>1.)discard;vec3 c=t4.rgb;if(tint>.5){vec3 b=texture2D(base,vG).rgb;float L=dot(c,vec3(.299,.587,.114));if(L<.012)discard;float Lb=max(dot(b,vec3(.299,.587,.114)),.04);vec3 ch=mix(vec3(1.22,.94,.80),clamp(b/Lb,vec3(.7),vec3(1.45)),.35);c=clamp(ch*(.06+.92*L),0.,1.);float e=smoothstep(0.,.1,min(min(l.x,1.-l.x),min(l.y,1.-l.y)));c=mix(b,c,e);}"),polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24});
 const patch={mesh:new THREE.Mesh(new THREE.BufferGeometry(),pMat),key:"",gen:0,z:0,n:0,box:null};patch.mesh.visible=false;patch.mesh.renderOrder=3;scene.add(patch.mesh);
 function wantPatch(){if(!T)return null;const altKm=altCam()*RM;if(altKm>1400)return null;
- const ts=TS(T),mppWant=Math.max(.3,altKm*1000*2*Math.tan(camera.fov*D2R/2)/Math.max(400,host.clientHeight)*.8);
- let z=Math.max(2,Math.min(T.z,Math.ceil(Math.log2(180*RM*D2R*1000/(ts*mppWant)))));const k=Math.floor(3072/ts),d=180/2**z;
+ const ts=TS(T),mppWant=Math.max(.3,altKm*1000*2*Math.tan(camera.fov*D2R/2)/Math.max(400,host.clientHeight)*.8*(1+1.2*Math.sin(Math.min(1.2,CAM.tilt||0))));
+ let z=Math.max(2,Math.min(T.z,Math.ceil(Math.log2(180*RM*D2R*1000/(ts*mppWant)))));const big=host.clientWidth>760&&renderer.capabilities.maxTextureSize>=4096,k=Math.floor((big?4096:3072)/ts),d=180/2**z;
  const cc=Math.floor((wrapLon(CAM.lon)+180)/d),rc=Math.floor((90-CAM.lat)/d);let c0=cc-Math.floor((k-1)/2),c1=c0+k-1,r0=Math.max(0,rc-Math.floor((k-1)/2)),r1=Math.min(2**z-1,r0+k-1);
  if(T.bbox){c0=Math.max(c0,Math.floor((T.bbox[0]+180)/d));c1=Math.min(c1,Math.floor((T.bbox[2]+180-1e-9)/d));r0=Math.max(r0,Math.floor((90-T.bbox[3])/d));r1=Math.min(r1,Math.floor((90-T.bbox[1]-1e-9)/d));if(c0>c1||r0>r1)return null}
  c0=Math.max(0,c0);c1=Math.min(2**(z+1)-1,c1);
@@ -1496,7 +1496,7 @@ function wantPatch(){if(!T)return null;const altKm=altCam()*RM;if(altKm>1400)ret
 let pendingKey="",timer=0;
 function updatePatch(){const P=wantPatch();if(!P){patch.mesh.visible=false;patch.key="";stat();return}if(P.key===patch.key||P.key===pendingKey)return;pendingKey=P.key;clearTimeout(timer);timer=setTimeout(()=>loadPatch(P),250)}
 function loadPatch(P){const gen=++patch.gen,cols=P.c1-P.c0+1,rows=P.r1-P.r0+1,cv=document.createElement("canvas"),ts=P.ts;cv.width=cols*ts;cv.height=rows*ts;const x=cv.getContext("2d"),tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
- let left=cols*rows,got=0;const done=()=>{if(--left>0||gen!==patch.gen)return;pendingKey="";if(!got){stat();return}const[w,s,e,n]=P.box,segs=Math.min(140,Math.max(40,Math.round(64*Math.max(cols,rows)/4)));
+ let left=cols*rows,got=0;const done=()=>{if(--left>0||gen!==patch.gen)return;pendingKey="";if(!got){stat();return}const[w,s,e,n]=P.box,segs=Math.min(220,Math.max(48,Math.round(80*Math.max(cols,rows)/4)));
   if(patch.mesh.geometry)patch.mesh.geometry.dispose();patch.mesh.geometry=buildGeo(w,e,s,n,segs,segs,Math.max(.0005,(e-w)/segs/2),false);
   if(pMat.uniforms.map.value!==blank&&pMat.uniforms.map.value!==tex)pMat.uniforms.map.value.dispose();pMat.uniforms.map.value=tex;pMat.uniforms.rect.value.set((w+180)/360,(s+90)/180,(e-w)/360,(n-s)/180);patch.mesh.visible=true;patch.key=P.key;patch.z=P.z;patch.n=got;patch.box=P.box;stat()};
  for(let r=P.r0;r<=P.r1;r++)for(let c=P.c0;c<=P.c1;c++){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{if(gen!==patch.gen)return;x.drawImage(im,(c-P.c0)*ts,(r-P.r0)*ts);tex.needsUpdate=true;got++;okTiles++;done()};im.onerror=()=>{errs++;done()};im.src=url(P.t||T,P.z,r,c)}
@@ -1516,15 +1516,22 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id==="t-auto"){auto
 // Sharper imagery when zoomed: with the built-in photo map on, stream NASA Mars Trek tiles around the view automatically
 // (Viking colour mosaic, 232 m, from about 1,400 km up). For even sharper black-and-white CTX (5 m), pick it in Layers. Close-up areas keep their own imagery.
 let AUTO=null,autoDetail=true;
-function autoText(){return AUTO?`Imagery: NASA Viking colour mosaic + live ${AUTO.id==="ctx"?"MRO CTX 5 m (NASA/JPL/MSSS/Caltech Murray Lab/Esri)":"Viking MDIM 2.1 detail (NASA/USGS)"} via NASA Mars Trek`:"Imagery: NASA Viking colour mosaic, MRO CTX close-ups, MRO HiRISE at Jezero"}
+function autoText(){if(!AUTO)return"Imagery: NASA Viking colour mosaic, MRO CTX close-ups, MRO HiRISE at Jezero";const s={ctx:"MRO CTX about 5 m per pixel, coloured with the Viking mosaic (NASA/JPL/MSSS/Caltech Murray Lab, via Esri)",ghr:"MRO HiRISE under 1 m per pixel at the Curiosity site, coloured with the Viking mosaic (NASA/JPL/University of Arizona, via NASA Mars Trek)",vik:"Viking MDIM 2.1 detail (NASA/USGS, via NASA Mars Trek)"}[AUTO.id]||AUTO.name;return"Imagery: NASA Viking colour mosaic + live "+s}
 function autoPatch(){if(layer!=="viking"||T){AUTO=null;return}
- const altKm=altCam()*RM,inHot=hotAt(CAM.lat,CAM.lon),want=autoDetail&&altKm<1400&&!inHot?"vik":null;
+ const altKm=altCam()*RM,inHot=hotAt(CAM.lat,CAM.lon),jb=(TREK.find(t=>t.id==="jhr")||{}).bbox,inHi=jb&&CAM.lon>=jb[0]&&CAM.lon<=jb[2]&&CAM.lat>=jb[1]&&CAM.lat<=jb[3],
+  gb=(TREK.find(t=>t.id==="ghr")||{}).bbox,inGh=gb&&CAM.lon>=gb[0]&&CAM.lon<=gb[2]&&CAM.lat>=gb[1]&&CAM.lat<=gb[3];
+ const want=!autoDetail||altKm>=1400||inHi?null:inHot?(inGh&&altKm<25?"ghr":altKm<40?"ctx":null):(altKm<700?"ctx":"vik");
  if(!want){if(AUTO){AUTO=null;patch.mesh.visible=false;patch.key="";pendingKey="";$("st-src").textContent=autoText()}return}
  if(!AUTO||AUTO.id!==want){AUTO=TREK.find(t=>t.id===want);patch.key="";pendingKey="";errs=0;okTiles=0;$("st-src").textContent=autoText()}
- T=AUTO;patch.mesh.scale.setScalar(1.0005);try{updatePatch()}finally{T=null} // lifted ~1.7 km so the coarser globe surface never pokes through
+ T=AUTO;{const vt=BASE.viking&&BASE.viking.tex;const ok=(AUTO.id==="ctx"||AUTO.id==="ghr")&&vt;pMat.uniforms.tint.value=ok?1:0;if(ok)pMat.uniforms.base.value=vt}patch.mesh.scale.setScalar(1+Math.min(.0005,Math.max(.00002,altKm/RM*.01)));try{updatePatch()}finally{T=null} // lifted ~1.7 km so the coarser globe surface never pokes through
  if(patch.key&&patch.key.startsWith(AUTO.id+","))patch.mesh.visible=true}
+// loading chip: visible whenever sharp imagery or detail textures are still on their way
+{const chip=document.createElement("div");chip.id="sharp-load";chip.setAttribute("role","status");chip.hidden=true;chip.innerHTML='<i></i><span>Loading sharp imagery…</span>';document.querySelector(".atlas").appendChild(chip);
+ let since=0;setInterval(()=>{const busy=!!pendingKey||pending>0;if(busy&&!since)since=Date.now();if(!busy)since=0;
+  chip.hidden=!(busy&&Date.now()-since>350);if(!chip.hidden)chip.lastChild.textContent=AUTO&&pendingKey?`Loading sharp ${AUTO.id==="ghr"?"HiRISE":AUTO.id==="ctx"?"CTX":"Viking"} imagery…`:"Loading detail…"},250)}
 // hooks: LOD, terrain rebuild, base-layer switch
-const baseLOD2=updateLOD;updateLOD=function(){baseLOD2();if(layer==="trek")updatePatch();else{patch.mesh.visible=false;autoPatch()}};
+pMat.polygonOffset=true;pMat.polygonOffsetFactor=-6;pMat.polygonOffsetUnits=-6;
+const baseLOD2=updateLOD;updateLOD=function(){baseLOD2();if(layer==="trek"){pMat.uniforms.tint.value=0;patch.mesh.scale.setScalar(1);updatePatch()}else{patch.mesh.visible=false;autoPatch()}};
 const baseRT2=rebuildTerrain;rebuildTerrain=function(){baseRT2();rebuildPatch()};
 const baseSL=setLayer;setLayer=function(l){baseSL(l);if(l!=="trek"){T=null;patch.mesh.visible=false;document.querySelectorAll("[data-trek]").forEach(b=>b.setAttribute("aria-pressed","false"));stat()}
  else if(T)$("st-src").textContent=`Imagery: ${T.name} · ${T.credit} · via NASA Mars Trek`};
@@ -2335,6 +2342,12 @@ button,.btnlink{font-family:"Inter",sans-serif!important;font-weight:500!importa
 #ab-sci p,#ab-sci li{font-size:12.5px;line-height:1.5}#ab-sci code{font:11.5px "JetBrains Mono",monospace;background:#0e1013;border:1px solid #242830;padding:1px 4px;border-radius:2px;color:#e2e8f0}
 #ab-sci .warnbox{border:1px solid #d29922;padding:8px 10px;color:#e2e8f0;margin:8px 0}
 @media print{body>*:not(#debrief){display:none!important}#debrief{position:static!important;background:#fff!important}#debrief .lb-in{max-height:none;overflow:visible;background:#fff!important;color:#000!important;border:0!important}#debrief *{color:#000!important}#debrief .acts{display:none}}
+
+#sharp-load{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:#16191f;border:1px solid #242830;border-radius:4px;padding:6px 12px;font:500 12px "Inter",sans-serif;color:#e2e8f0;pointer-events:none}
+#sharp-load[hidden]{display:none}
+#sharp-load i{width:12px;height:12px;border:2px solid #388bfd;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){#sharp-load{top:170px}}
 /* keep zoom buttons clear of an open right-hand panel */
 @media(min-width:761px){.nav{transition:right .35s var(--spring)}
 .atlas:has(.panel.right:not([hidden])) .nav{right:330px}
