@@ -1128,11 +1128,12 @@ function densify(poly){const o=[poly[0]];for(let i=1;i<poly.length;i++){const a=
 const RES={gM:3.71/9.81,kJperL:20.1,gPerL:1.429,subl:2.83e6,heatFrac:.8,workW:350,stopW:250,roverKg:900,roverEff:.7,roverAuxW:200};
 const etaOf=ti=>ti==null?1.2:ti<.22?2.1:ti<.4?1.5:ti<.55?1.2:1.1;          // Pandolf terrain factor from relative firmness
 const crrOf=ti=>ti==null?.08:ti<.22?.18:ti<.4?.12:ti<.55?.08:.06;          // rover rolling resistance from firmness (assumption)
-function metW(v,s,ti){const Wb=W.body,L=W.load,G=Math.max(0,s*100);return 1.5*Wb+RES.gM*(2*(Wb+L)*(L/Wb)**2+etaOf(ti)*(Wb+L)*(1.5*v*v+.35*v*G))}
+let UK=1; // uncertainty multiplier on modelled energy (1 = central estimate)
+function metW(v,s,ti){const Wb=W.body,L=W.load,G=Math.max(0,s*100);return UK*(1.5*Wb)+UK*RES.gM*(2*(Wb+L)*(L/Wb)**2+etaOf(ti)*(Wb+L)*(1.5*v*v+.35*v*G))}
 const o2g=(M,h)=>M*h*3600/(RES.kJperL*1000)*RES.gPerL, h2og=(M,h)=>RES.heatFrac*M*h*3600/RES.subl*1000;
 function caps(){const h=W.suit;return{o2:o2g(RES.workW,h),h2o:h2og(RES.workW,h),bat:W.suitW*h,rov:W.rovKWh*1000}}
 // one step of the route: returns resources used {o2 g, h2o g, bat Wh, rov Wh, M W}
-function stepRes(dkKm,dtH,s,ti,riding){if(riding){const v=dkKm*1000/(dtH*3600),P=RES.roverKg*3.71*(crrOf(ti)+Math.max(0,Math.sin(Math.atan(s))))*v/RES.roverEff+RES.roverAuxW,M=1.5*W.body+20;
+function stepRes(dkKm,dtH,s,ti,riding){if(riding){const v=dkKm*1000/(dtH*3600),P=RES.roverKg*3.71*(crrOf(ti)+Math.max(0,Math.sin(Math.atan(s))))*v/RES.roverEff*UK+RES.roverAuxW,M=1.5*W.body+20;
   return{o2:o2g(M,dtH),h2o:h2og(M,dtH),bat:W.suitW*dtH,rov:P*dtH,M}}
  const v=dkKm*1000/(dtH*3600),M=metW(v,s,ti);return{o2:o2g(M,dtH),h2o:h2og(M,dtH),bat:W.suitW*dtH,rov:0,M}}
 const isRiding=s=>W.mode==="rover"&&Math.atan(Math.abs(s))/D2R<=W.slope;
@@ -1212,8 +1213,9 @@ const basePlaceMarkers=placeMarkers;placeMarkers=function(){basePlaceMarkers();i
 const fmtH=h=>{const H=Math.floor(h+1e-9),m=Math.round((h-H)*60);return m===60?`${H+1} h`:H?`${H} h ${String(m).padStart(2,"0")}`:`${m} min`};
 window._renderWalk=()=>renderWalk();
 const fmtG=g=>g>=1000?(g/1000).toFixed(g<1e4?2:1)+" kg":n0(g)+" g",fmtWh=w=>w>=1000?(w/1000).toFixed(2)+" kWh":n0(w)+" Wh";
-function resRows(){const u=R.used,c=R.caps,rf=W.res/W.suit,rows=[["Oxygen",u.o2,c.o2,fmtG],["Cooling water",u.h2o,c.h2o,fmtG],["Suit battery",u.bat,c.bat,fmtWh]];if(W.mode==="rover")rows.push(["Rover battery",u.rov,c.rov,fmtWh]);
- return rows.map(([n,a,b,f])=>({n,a,b,f,frac:a/b,over:a>b*(1-rf)}))}
+function rangeR(){const k0=UK;let lo=null,hi=null;try{UK=.8;lo=analyze();UK=1.3;hi=analyze()}finally{UK=k0}return lo&&hi?{lo,hi}:null}
+function resRows(){const u=R.used,c=R.caps,rf=W.res/W.suit,G=rangeR(),q=k=>G?[G.lo.used[k],G.hi.used[k]]:null,rows=[["Oxygen",u.o2,c.o2,fmtG,q("o2")],["Cooling water",u.h2o,c.h2o,fmtG,q("h2o")],["Suit battery",u.bat,c.bat,fmtWh,null]];if(W.mode==="rover")rows.push(["Rover battery",u.rov,c.rov,fmtWh,q("rov")]);
+ return rows.map(([n,a,b,f,rg])=>({n,a,b,f,rg,frac:a/b,over:a>b*(1-rf),hiOver:!!rg&&rg[1]>b*(1-rf)}))}
 const RNAME={safe:"Safest terrain",fast:"Fastest",eco:"Resource-saving",straight:"Straight line"};let cmpT=0;
 function schedCmp(){clearTimeout(cmpT);cmpT=setTimeout(renderCmp,250)}
 function renderCmp(){const el=$("w-cmp");if(!R||W.pts.length<2){el.hidden=true;return}
@@ -1225,7 +1227,7 @@ function renderCmp(){const el=$("w-cmp");if(!R||W.pts.length<2){el.hidden=true;r
   `</table><p class="note">Tap a row to use that path. Green marks the best in each column. "Too steep" is distance on slopes over your ${W.slope}° limit (Fastest ignores the limit). *Oxygen is the share of suit oxygen used, a simulated educational estimate. Differences of a few percent are within the precision of this model.</p>`;
  el.querySelectorAll("tr[data-r]").forEach(tr=>tr.onclick=()=>{const v=tr.dataset.r;W.safe=v!=="straight";if(W.safe)W.rmode=v;$("w-route").value=v;renderWalk()})}
 function renderRes(){const el=$("w-res"),rf=W.res/W.suit;el.hidden=false;
- el.innerHTML=`<h3>Resources (estimate)</h3><span class="simtag">Simulated educational estimate — not real suit data</span>`+resRows().map(r=>`<div class="resrow"><span>${r.n}</span><div class="suitbar"><i class="${r.over?"over":""}" style="width:${Math.min(100,r.frac*100).toFixed(1)}%"></i><em style="left:${((1-rf)*100).toFixed(1)}%" title="Reserve starts here"></em></div><b>${r.f(r.a)} / ${r.f(r.b)}</b></div>`).join("")+`<p class="note">Bars show use against capacity; the yellow line is where your reserve starts. Average effort on this route: ${n0(R.used.o2/Math.max(1e-6,R.need)/1.429*20100/3600)} W. See Planning assumptions for how these are worked out.</p>`}
+ el.innerHTML=`<h3>Resources (estimate)</h3><span class="simtag">Simulated educational estimate — not real suit data</span>`+resRows().map(r=>`<div class="resrow"><span>${r.n}</span><div class="suitbar"><i class="${r.over?"over":""}" style="width:${Math.min(100,r.frac*100).toFixed(1)}%"></i><em style="left:${((1-rf)*100).toFixed(1)}%" title="Reserve starts here"></em></div><b>${r.f(r.a)} / ${r.f(r.b)}</b></div>${r.rg?`<div class="rng">Likely range ${r.f(r.rg[0])} – ${r.f(r.rg[1])}${r.hiOver&&!r.over?' <span class="rngw">· the high end cuts into your reserve</span>':""}</div>`:""}`).join("")+`<p class="note">Bars show use against capacity; the yellow line is where your reserve starts. <b>Likely range</b> = energy model 20% lower to 30% higher (an assumed spread, not a measured error). Average effort on this route: ${n0(R.used.o2/Math.max(1e-6,R.need)/1.429*20100/3600)} W. See Planning assumptions for how these are worked out.</p>`}
 function renderWalk(){setTimeout(()=>window._tourRefresh&&window._tourRefresh(),0);R=analyze();let tiny=false;if(R){let oneWay=0;for(let k=1;k<W.pts.length;k++)oneWay+=dist(W.pts[k-1].lat,W.pts[k-1].lon,W.pts[k].lat,W.pts[k].lon);if(oneWay<.05){R=null;tiny=true}}window._walkR=R;const D0=W.safe&&R?analyze(false):null;syncPins();drawWalk();
  const P=W.pts;$("w-empty").textContent=P.length?"":"Click anywhere on Mars to place your start point (zoom into a close-up area for the sharpest terrain).";
  $("w-undo").disabled=!P.length;$("w-clear").disabled=!P.length;$("w-export").disabled=!R;
@@ -1459,7 +1461,7 @@ document.querySelector("#about-src .src").insertAdjacentHTML("beforeend",`<li><a
 // read-only hooks for the Mission Assistant (it only reads these; nothing here changes the app)
 window._atlasAPI={ti:(la,lo)=>gridAt(TI,la,lo),dci:(la,lo)=>gridAt(DCI,la,lo),gridsReady:()=>gridsReady,marsTime,ltst,sunElev,dayLen,rems:()=>REMS,era:d=>ERA(d),
  nearMinerals:(la,lo,km)=>MIN.length?nearMinerals(la,lo,km):null,minName:k=>MINNAME[k]||k,ovInfo:o=>OVINFO[o]||null,panels:PANELS,
- analyze:(safe,rm)=>analyze(safe,rm),routeName:k=>RNAME[k],W,geo:c=>{if(!GEO)return null;const j=GEO.codes.indexOf(c);return j<0?null:{interp:GEO.interp?GEO.interp[j]:null,group:GEO.group?GEO.group[j]:null}},wpName:(p,k)=>wpName(p,k),openWalk:()=>{if($("walk").hidden)$("btn-walk").click()}};
+ analyze:(safe,rm)=>analyze(safe,rm),range:()=>rangeR(),routeName:k=>RNAME[k],W,geo:c=>{if(!GEO)return null;const j=GEO.codes.indexOf(c);return j<0?null:{interp:GEO.interp?GEO.interp[j]:null,group:GEO.group?GEO.group[j]:null}},wpName:(p,k)=>wpName(p,k),openWalk:()=>{if($("walk").hidden)$("btn-walk").click()}};
 })();
 </script>
 <script>// ===== Live NASA Mars Trek layers: tiles streamed on demand and draped over the 3D terrain =====
@@ -2348,6 +2350,7 @@ button,.btnlink{font-family:"Inter",sans-serif!important;font-weight:500!importa
 #sharp-load i{width:12px;height:12px;border:2px solid #388bfd;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){#sharp-load{top:170px}}
+.rng{font:11px "JetBrains Mono",monospace;color:#8b949e;margin:-2px 0 6px 0}.rng .rngw{color:#d29922}
 /* keep zoom buttons clear of an open right-hand panel */
 @media(min-width:761px){.nav{transition:right .35s var(--spring)}
 .atlas:has(.panel.right:not([hidden])) .nav{right:330px}
@@ -2425,7 +2428,7 @@ function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  const modes=[["safe",true],["fast",true],["eco",true],["straight",false]].map(([k,s])=>{const x=api.analyze(s,k);return{k,x}});
  const RK=W.mode==="rover"?["o2","h2o","bat","rov"]:["o2","h2o","bat"],LAB={o2:"Suit oxygen",h2o:"Cooling water",bat:"Suit battery",rov:"Rover battery"},
   U={o2:v=>Math.round(v)+" g",h2o:v=>(v/1000).toFixed(2)+" kg",bat:v=>Math.round(v)+" Wh",rov:v=>(v/1000).toFixed(1)+" kWh"};
- const ok=!r.short.length&&r.pnr==null&&r.need<=r.lim;
+ const G=api.range&&api.range();const ok=!r.short.length&&r.pnr==null&&r.need<=r.lim;
  const why=ok?`GO (simulated): the plan fits in the suit time with ${hm(r.lim-r.need)} spare before the ${hm(W.res)} reserve.`:
    `NO-GO (simulated): ${r.pnr!=null?`turn back at ${r.S[r.pnr].km.toFixed(1)} km (limited by ${r.pnrBy==="time"?"suit time":LAB[r.pnrBy]||r.pnrBy})`:"resources run into the reserve"}${r.short.length?"; short on "+r.short.map(q=>LAB[q]).join(", "):""}.`;
  const hz=[];if(r.steepKm>0)hz.push(`${r.steepKm.toFixed(1)} km steeper than your ${W.slope}° limit`);if(r.softKm>0)hz.push(`${r.softKm.toFixed(1)} km of soft, dusty ground (MGS TES)`);
@@ -2439,10 +2442,11 @@ function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  <tr><td>Time needed</td><td class="n">${hm(r.need)}</td><td>Steepest slope</td><td class="n">${r.maxSl.toFixed(0)}°</td></tr>
  <tr><td>Suit time minus reserve</td><td class="n">${hm(r.lim)}</td><td>Daylight here</td><td class="n">${hm(r.dl)}</td></tr>
  <tr><td colspan="4" style="color:#8b949e;font-size:11.5px">Terrain read from: ${esc(tr)}. Elevation is measured (MOLA / CTX / HRSC); slope, distance and time are derived from it.</td></tr></table>
- <h3>Resources <span class="lbl s">SIMULATED ESTIMATE</span></h3><table><tr><th>Supply</th><th>Used</th><th>Capacity</th><th>Left</th></tr>
- ${RK.map(q=>`<tr><td>${LAB[q]}</td><td class="n">${U[q](r.used[q])}</td><td class="n">${U[q](r.caps[q])}</td><td class="n" style="color:${r.short.includes(q)?"#f85149":"inherit"}">${pct(Math.max(0,r.left[q]))}</td></tr>`).join("")}</table>
+ <h3>Resources <span class="lbl s">SIMULATED ESTIMATE</span></h3><table><tr><th>Supply</th><th>Used</th><th>Likely range</th><th>Capacity</th><th>Left</th></tr>
+ ${RK.map(q=>`<tr><td>${LAB[q]}</td><td class="n">${U[q](r.used[q])}</td><td class="n">${G&&q!=="bat"?U[q](G.lo.used[q])+" – "+U[q](G.hi.used[q]):"fixed"}</td><td class="n">${U[q](r.caps[q])}</td><td class="n" style="color:${r.short.includes(q)?"#f85149":"inherit"}">${pct(Math.max(0,r.left[q]))}</td></tr>`).join("")}</table>
  <h3>Compare paths <span class="lbl d">DERIVED</span> <span class="lbl s">SIMULATED</span></h3><table><tr><th>Path</th><th>Distance</th><th>Time</th><th>Steepest</th><th>Oxygen</th></tr>
  ${modes.map(({k,x})=>x?`<tr${k===rm?' style="color:#e05a2b"':""}><td>${esc(api.routeName(k)||k)}</td><td class="n">${x.km.toFixed(1)} km</td><td class="n">${hm(x.need)}</td><td class="n">${x.maxSl.toFixed(0)}°</td><td class="n">${Math.round(x.used.o2)} g</td></tr>`:"").join("")}</table>
+ <p class="note">Likely range: the energy model run 20% lower and 30% higher. This spread is an assumption we chose to show uncertainty, not a measured error. Suit battery depends only on time, so it has no range.</p>
  <p class="note">On gentle ground the paths can differ by only a few percent; that is a real result of the terrain, not an error.</p>
  <h3>Hazards along the route <span class="lbl m">MEASURED</span> data, <span class="lbl d">DERIVED</span> totals</h3>
  ${hz.length?"<ul>"+hz.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":'<p class="note">No flagged hazards from the map layers on this route.</p>'}
@@ -2466,6 +2470,7 @@ const SCI=`<div id="ab-sci"><h3>Scientific validation: how every number is made<
 <li><b>Cooling water</b> (sublimator): <code>H₂O (g) = 0.8·M·t / 2.83 MJ/kg</code>.</li>
 <li><b>Suit battery</b>: suit electronics power (slider) × time. <b>Rover</b>: <code>P = m·g·(Crr + sin θ)·v / 0.7 + 200 W</code>, m = 900 kg (assumed), Crr 0.06–0.18 from firmness.</li>
 <li><b>Capacities</b> (assumed): enough oxygen and water for 350 W of work over the suit time you set; science stops at 250 W.</li>
+<li><b>Uncertainty</b>: every oxygen, water and rover-energy figure is also worked out with the energy model 20% lower and 30% higher, and shown as a likely range. Walking-energy equations like Pandolf\'s were fitted on Earth, in normal clothing; a stiff pressure suit in low gravity can change energy use, so a range is more honest than one number. The spread itself is our assumption, not a measured error.</li>
 <li><b>Point of no return</b>: the first point where time so far + the quickest way back (or any supply so far + supply needed to get back) would cut into the reserve.</li>
 <li><b>Paths</b>: A* search on a terrain grid (up to ~170 cells across, 40 m cells inside the 20 m CTX Jezero model). Cost = travel time; <i>Safest</i> adds a penalty that grows with slope² and a large penalty above your slope limit; <i>Fastest</i> uses time only; <i>Resource-saving</i> minimises the share of suit O₂ + battery (+ rover battery) used. The path is then smoothed while staying under the slope limit.</li></ul>
 <h3>What has been checked</h3><ul>
