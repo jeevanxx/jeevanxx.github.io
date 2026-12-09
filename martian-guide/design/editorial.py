@@ -58,6 +58,9 @@ rep(""" rail.innerHTML=`<div class="rh"><span>Subsystem nodes</span><em><i></i>U
   `<div class="grp grp-now"><div class="gh">Right now on Mars</div><div id="rail-sens"></div></div>`;""")
 rep('hb.innerHTML="<span>00. Home page</span><small>HOME</small>"', 'hb.innerHTML=`<span class="ms" aria-hidden="true">home</span><span>Home</span>`')
 
+# ---------- fix 3: the planet's edge glow becomes a pale, thinner haze so amber buttons don't compete with it
+rep("col+=vec3(1.,.52,.28)*g*.85*(1.-sky*.7);", "col+=mix(vec3(1.,.72,.52),vec3(.66,.76,.9),clamp((d-1.)/.03,0.,1.))*g*.55*(1.-sky*.7);")
+
 css = open(os.path.join(d, "editorial.css"), encoding="utf-8").read()
 js = open(os.path.join(d, "editorial.js"), encoding="utf-8").read()
 blk = f'\n<style id="editorial">\n{css}\n</style>\n<script id="editorial-js">\n{js}\n</script>\n'

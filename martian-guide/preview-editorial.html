@@ -649,7 +649,7 @@ const atmU={C:{value:new THREE.Vector3()},sky:{value:0}};
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.06,96,64),new THREE.ShaderMaterial({uniforms:atmU,side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:`varying vec3 vP;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vP=mv.xyz;gl_Position=projectionMatrix*mv;}`,
 fragmentShader:`uniform vec3 C;uniform float sky;varying vec3 vP;void main(){vec3 rd=normalize(vP);float t=dot(C,rd);float d=sqrt(max(dot(C,C)-t*t,0.));vec3 col=vec3(0.);
-if(t>0.){float g=d<1.?exp(-(1.-d)/.004)*.9:exp(-(d-1.)/.016);col+=vec3(1.,.52,.28)*g*.85*(1.-sky*.7);}
+if(t>0.){float g=d<1.?exp(-(1.-d)/.004)*.9:exp(-(d-1.)/.016);col+=mix(vec3(1.,.72,.52),vec3(.66,.76,.9),clamp((d-1.)/.03,0.,1.))*g*.55*(1.-sky*.7);}
 if(sky>0.){vec3 up=normalize(-C);float el=dot(rd,up);float hz=1.-clamp(el*1.5,0.,1.);col+=sky*mix(vec3(.26,.16,.12),vec3(.86,.6,.43),pow(hz,2.2));}
 gl_FragColor=vec4(col,1.);}`})));
 
@@ -3019,6 +3019,60 @@ select:focus{border-color:var(--cy-line)!important}
  .rail button.ri{min-height:29px!important}.rail .sens{padding:4px 0!important}.rail .sfoot{display:none!important}
 }
 
+/* ===== fix 3: amber only where you act; Mars keeps the warm colour ===== */
+@media(min-width:1280px){
+ .rail button.ri.on{background:rgba(248,250,252,.07)!important;border-color:rgba(248,250,252,.12)!important;color:#F8FAFC!important}
+ .rail button.ri.on .ms{color:#F8FAFC!important}
+}
+.site i{background:#F8FAFC!important;border:2px solid #06080F!important;box-shadow:0 0 0 1px rgba(248,250,252,.55),0 0 10px rgba(248,250,252,.35)!important}
+.site:hover span{color:var(--cy)!important}
+.intro .kick{color:#CBD5E1!important}
+.intro a,#go-about{color:var(--cy)!important}
+
+/* ===== fix 5: words in Inter, mono only for numbers; glass that stays dark over Mars ===== */
+:root{--panel:rgba(10,14,24,.9)}
+.status,#st-cursor,#st-alt,#st-src,.simtag,.rng,.asrc,.lbl,.cmpt,.cmpt th,.cmpt td,.resrow span,.panel small,.intro .stats span,.intro small,#layers small,.trek small{
+ font-family:var(--fb)!important;font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum" 1}
+.status{font-size:11.5px!important;letter-spacing:0!important}
+.simtag{font-size:11px!important;font-weight:500!important;letter-spacing:.01em!important;padding:3px 8px!important}
+.rng{font-size:11.5px!important;color:#64748B!important}
+.asrc{font-size:11px!important;color:#64748B!important}
+.cmpt th{font-size:10px!important;font-weight:600!important;letter-spacing:.08em!important;color:var(--ink2)!important}
+.cmpt td{font-size:12.5px!important}
+.lbl{font-size:9.5px!important;font-weight:600!important;letter-spacing:.08em!important}
+.intro .stats span{font-size:10.5px!important;font-weight:600!important;letter-spacing:.1em!important;text-transform:uppercase;color:var(--ink2)!important}
+.intro .stats b{font-family:var(--fd)!important;font-variant-numeric:tabular-nums}
+
+/* ===== fix 6: calm top right. One "Simulate" menu instead of four buttons ===== */
+.simseg{position:relative;padding:3px!important}
+.simseg > span{display:none!important}
+.simtoggle{display:inline-flex!important;align-items:center;gap:8px;min-height:32px!important;padding:0 12px!important;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;border-radius:8px!important}
+.simtoggle:hover{background:rgba(148,163,184,.1)!important;transform:none!important}
+.simtoggle i{width:6px;height:6px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.simtoggle .sk{font:600 10px var(--fb);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.simtoggle b{font:500 12.5px var(--fb);color:var(--ink)}
+.simtoggle .chev{color:var(--ink2);margin-left:2px;transition:transform .16s var(--e)}.simseg.open .simtoggle .chev{transform:rotate(180deg)}
+.simtoggle.alert{background:rgba(239,68,68,.16)!important;border-color:rgba(239,68,68,.6)!important;box-shadow:0 0 16px -4px rgba(239,68,68,.6)!important}
+.simtoggle.alert i{background:#EF4444;box-shadow:0 0 8px #EF4444}.simtoggle.alert b{color:#FECACA}
+.simopts{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:190px;flex-direction:column;gap:2px;padding:6px;
+ background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 80px),rgba(10,14,24,.94);border:1px solid var(--rule);border-radius:12px;
+ box-shadow:var(--hi),var(--lift);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.simseg.open .simopts{display:flex}
+.simopts button{justify-content:flex-start!important;text-align:left;width:100%;min-height:34px!important}
+.simopts button.on::before{content:""}
+.simseg button.on:not([data-q=""]){background:rgba(239,68,68,.16)!important}
+
+/* phone: the emergency button stays readable over Mars */
+@media(max-width:760px){.phsos{background:rgba(40,8,10,.88)!important;border-color:rgba(239,68,68,.7)!important;color:#FEE2E2!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}}
+.simtoggle::before,.simtoggle::after{display:none!important;content:none!important}.simtoggle[aria-expanded=true]{background:rgba(148,163,184,.1)!important;border-color:transparent!important;box-shadow:none!important}
+.simtoggle:focus{outline:none!important}.simtoggle:focus-visible{outline:2px solid var(--cy)!important;outline-offset:2px}
+:root:root button:focus-visible,:root:root a:focus-visible,:root:root input:focus-visible,:root:root select:focus-visible,:root:root [tabindex]:focus-visible,:root:root input[type=range]:focus-visible{outline:2px solid rgba(56,189,248,.85)!important;outline-offset:2px!important}
+:root:root .simtoggle:focus:not(:focus-visible){outline:none!important}
+:root:root .simseg .simtoggle,:root:root .simseg .simtoggle[aria-expanded=true]{background:transparent!important;border-color:transparent!important;color:var(--ink)!important;box-shadow:none!important}
+:root:root .simseg .simtoggle[aria-expanded=true],:root:root .simseg .simtoggle:hover{background:rgba(148,163,184,.1)!important}
+:root:root .simseg .simtoggle.alert{background:rgba(239,68,68,.16)!important;border-color:rgba(239,68,68,.6)!important;box-shadow:0 0 16px -4px rgba(239,68,68,.6)!important}
+:root:root .tools button[aria-expanded=true]:not(.btn-primary),:root:root .tools button[aria-pressed=true]:not(.btn-primary){background:rgba(14,36,52,.9)!important;border-color:var(--cy-line)!important;color:#E0F2FE!important}
+
 </style>
 <script id="editorial-js">
 /* Editorial layer helpers (looks and layout only, no data or wording changes):
@@ -3098,6 +3152,29 @@ select:focus{border-color:var(--cy-line)!important}
       if(n.closest&&n.closest(".panel")){later();return}}})
       .observe(atlas,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   });
+})();
+
+/* fix 6: the SIM switch becomes one compact "Simulate" menu (same buttons inside, so their actions are unchanged) */
+(function(){
+  function build(){
+    var seg=document.querySelector(".simseg");if(!seg||seg.querySelector(".simtoggle"))return !!seg;
+    var opts=document.createElement("div");opts.className="simopts";opts.setAttribute("role","menu");
+    [].slice.call(seg.querySelectorAll("button")).forEach(function(b){b.setAttribute("role","menuitemradio");opts.appendChild(b)});
+    var tg=document.createElement("button");tg.type="button";tg.className="simtoggle";tg.setAttribute("aria-haspopup","true");tg.setAttribute("aria-expanded","false");
+    seg.appendChild(tg);seg.appendChild(opts);
+    function label(){var on=opts.querySelector("button.on")||opts.querySelector("button");var bad=on&&on.dataset.q;
+      tg.innerHTML='<i></i><span class="sk">Simulate</span><b>'+(on?on.textContent:"")+'</b><svg class="chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      tg.classList.toggle("alert",!!bad);
+      opts.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-checked",String(b.classList.contains("on")))})}
+    function close(){seg.classList.remove("open");tg.setAttribute("aria-expanded","false")}
+    tg.addEventListener("click",function(e){e.stopPropagation();var o=!seg.classList.contains("open");seg.classList.toggle("open",o);tg.setAttribute("aria-expanded",String(o))});
+    opts.addEventListener("click",function(){setTimeout(function(){label();close()},0)});
+    document.addEventListener("click",function(e){if(!seg.contains(e.target))close()});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+    new MutationObserver(label).observe(opts,{attributes:true,subtree:true,attributeFilter:["class"]});
+    label();return true;
+  }
+  if(!build()){var n=0,iv=setInterval(function(){if(build()||++n>40)clearInterval(iv)},250)}
 })();
 
 </script>

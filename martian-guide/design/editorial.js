@@ -76,3 +76,26 @@
       .observe(atlas,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
   });
 })();
+
+/* fix 6: the SIM switch becomes one compact "Simulate" menu (same buttons inside, so their actions are unchanged) */
+(function(){
+  function build(){
+    var seg=document.querySelector(".simseg");if(!seg||seg.querySelector(".simtoggle"))return !!seg;
+    var opts=document.createElement("div");opts.className="simopts";opts.setAttribute("role","menu");
+    [].slice.call(seg.querySelectorAll("button")).forEach(function(b){b.setAttribute("role","menuitemradio");opts.appendChild(b)});
+    var tg=document.createElement("button");tg.type="button";tg.className="simtoggle";tg.setAttribute("aria-haspopup","true");tg.setAttribute("aria-expanded","false");
+    seg.appendChild(tg);seg.appendChild(opts);
+    function label(){var on=opts.querySelector("button.on")||opts.querySelector("button");var bad=on&&on.dataset.q;
+      tg.innerHTML='<i></i><span class="sk">Simulate</span><b>'+(on?on.textContent:"")+'</b><svg class="chev" viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      tg.classList.toggle("alert",!!bad);
+      opts.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-checked",String(b.classList.contains("on")))})}
+    function close(){seg.classList.remove("open");tg.setAttribute("aria-expanded","false")}
+    tg.addEventListener("click",function(e){e.stopPropagation();var o=!seg.classList.contains("open");seg.classList.toggle("open",o);tg.setAttribute("aria-expanded",String(o))});
+    opts.addEventListener("click",function(){setTimeout(function(){label();close()},0)});
+    document.addEventListener("click",function(e){if(!seg.contains(e.target))close()});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+    new MutationObserver(label).observe(opts,{attributes:true,subtree:true,attributeFilter:["class"]});
+    label();return true;
+  }
+  if(!build()){var n=0,iv=setInterval(function(){if(build()||++n>40)clearInterval(iv)},250)}
+})();
