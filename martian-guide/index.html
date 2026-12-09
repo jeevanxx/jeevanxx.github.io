@@ -760,7 +760,8 @@ cv.addEventListener("wheel",e=>{e.preventDefault();zoomBy(Math.exp(e.deltaY*(e.d
 addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select,.panel,.tourcard,.lightbox,.menu,#sugg,.sitebar,.warnlist"))return;const k=e.key,st=40;
 if(k==="ArrowLeft"||k==="ArrowRight"||k==="ArrowUp"||k==="ArrowDown"){stopAuto();flight=null;const dx=k==="ArrowLeft"?st:k==="ArrowRight"?-st:0,dy=k==="ArrowUp"?st:k==="ArrowDown"?-st:0;if(e.shiftKey)turnBy(-dx,dy);else panBy(dx,dy);e.preventDefault()}
 else if(k==="+"||k==="=")zoomBy(.6);else if(k==="-"||k==="_")zoomBy(1/.6);else if(k==="Escape"&&measuring)setMeasure(false)});
-function stepCamera(now,dt){if(spinning)CAM.lon=wrapLon(CAM.lon+dt*.0012);
+function stepCamera(now,dt){if(spinning)CAM.lon=wrapLon(CAM.lon+dt*.0012*cl(altCam(),.02,1)); // close up the globe drifts slowly, so sharp tiles can keep up (full speed from ~3,400 km up)
+
 if(vel&&vel.coast){vel.dx*=.9;vel.dy*=.9;panBy(vel.dx,vel.dy);if(Math.hypot(vel.dx,vel.dy)<.15)vel=null}
 if(rangeTarget!=null){const r=rangeTarget/CAM.range;CAM.range*=Math.pow(r,.2);needLOD=true;if(Math.abs(r-1)<.003)rangeTarget=null}
 const mn=minRangeAt(CAM.lat,CAM.lon);if(!flight&&CAM.range<mn*.995&&rangeTarget==null)CAM.range+=(mn-CAM.range)*.12}
@@ -1490,16 +1491,34 @@ const pMat=new THREE.ShaderMaterial({uniforms:{tint:{value:0},base:{value:blank}
 const patch={mesh:new THREE.Mesh(new THREE.BufferGeometry(),pMat),key:"",gen:0,z:0,n:0,box:null};patch.mesh.visible=false;patch.mesh.renderOrder=3;scene.add(patch.mesh);
 function wantPatch(){if(!T)return null;const altKm=altCam()*RM;if(altKm>1400)return null;
  const ts=TS(T),mppWant=Math.max(.3,altKm*1000*2*Math.tan(camera.fov*D2R/2)/Math.max(400,host.clientHeight)*.8*(1+1.2*Math.sin(Math.min(1.2,CAM.tilt||0))));
- let z=Math.max(2,Math.min(T.z,Math.ceil(Math.log2(180*RM*D2R*1000/(ts*mppWant)))));const big=host.clientWidth>760&&renderer.capabilities.maxTextureSize>=4096,k=Math.floor((big?4096:3072)/ts),d=180/2**z;
- const cc=Math.floor((wrapLon(CAM.lon)+180)/d),rc=Math.floor((90-CAM.lat)/d);let c0=cc-Math.floor((k-1)/2),c1=c0+k-1,r0=Math.max(0,rc-Math.floor((k-1)/2)),r1=Math.min(2**z-1,r0+k-1);
+ let z=Math.max(2,Math.min(T.z,Math.ceil(Math.log2(180*RM*D2R*1000/(ts*mppWant)))));const big=host.clientWidth>760&&renderer.capabilities.maxTextureSize>=4096,px=Math.min(big?4096:3072,1.7*Math.max(host.clientWidth,host.clientHeight)*(1+.5*Math.sin(Math.min(1.2,CAM.tilt||0)))),k=Math.max(3,Math.ceil(px/ts)+1),d=180/2**z;
+ const F=focusLL(),ahead=spinning?Math.floor(k/4):0; // spinning turns the globe eastward, so load more of the ground that is coming into view
+ const cc=Math.floor((wrapLon(F.lon)+180)/d)+ahead,rc=Math.floor((90-F.lat)/d);let c0=cc-Math.floor((k-1)/2),c1=c0+k-1,r0=Math.max(0,rc-Math.floor((k-1)/2)),r1=Math.min(2**z-1,r0+k-1);
  if(T.bbox){c0=Math.max(c0,Math.floor((T.bbox[0]+180)/d));c1=Math.min(c1,Math.floor((T.bbox[2]+180-1e-9)/d));r0=Math.max(r0,Math.floor((90-T.bbox[3])/d));r1=Math.min(r1,Math.floor((90-T.bbox[1]-1e-9)/d));if(c0>c1||r0>r1)return null}
  c0=Math.max(0,c0);c1=Math.min(2**(z+1)-1,c1);
  return{t:T,z,c0,c1,r0,r1,ts,box:[-180+c0*d,90-(r1+1)*d,-180+(c1+1)*d,90-r0*d],key:[T.id,z,c0,c1,r0,r1].join(",")}}
-let pendingKey="",timer=0;
-function updatePatch(){const P=wantPatch();if(!P){patch.mesh.visible=false;patch.key="";stat();return}if(P.key===patch.key||P.key===pendingKey)return;pendingKey=P.key;clearTimeout(timer);timer=setTimeout(()=>loadPatch(P),120)}
+// in a tilted 3D view, aim the sharp area between the look-at point and the upper middle of the screen (towards the horizon)
+const fRay=new THREE.Raycaster(),fSph=new THREE.Sphere(new THREE.Vector3(),1),fHit=new THREE.Vector3();
+function focusLL(){const C={lat:CAM.lat,lon:CAM.lon};if((CAM.tilt||0)<.2)return C;fSph.radius=radiusAt(CAM.lat,CAM.lon);if(camera.position.length()<=fSph.radius*1.000001)return C;
+ fRay.setFromCamera({x:0,y:.45},camera);if(!fRay.ray.intersectSphere(fSph,fHit))return C;const t=dirOf(CAM.lat,CAM.lon,new THREE.Vector3());fHit.normalize();
+ if(t.angleTo(fHit)>Math.max(.002,4*altCam()))return C; // a far-off hit means we missed the nearby ground: stay on the look-at point
+ return latLonOf(t.add(fHit).normalize())}
+// load while moving: at most one tile request round every ~0.3 s, always for the newest view (it used to wait for the camera to stop, which never happens while spinning)
+let pendingKey="",timer=0,lastLoad=0;
+function resetPending(){clearTimeout(timer);timer=0;pendingKey=""}
+function updatePatch(){const P=wantPatch();if(!P){patch.mesh.visible=false;patch.key="";resetPending();stat();return}if(P.key===patch.key||P.key===pendingKey||timer||flight)return; // during a fly-to the in-between zoom levels would be thrown away on arrival, so wait for the landing
+ const src=P.t;timer=setTimeout(()=>{timer=0;if(src!==(T||AUTO))return;const keep=T;T=src;let Q;try{Q=wantPatch()}finally{T=keep}if(!Q||Q.key===patch.key)return;lastLoad=Date.now();pendingKey=Q.key;loadPatch(Q)},Math.max(60,300-(Date.now()-lastLoad)))}
+const TC=new Map(),TCMAX=host.clientWidth>760?110:60,INF=new Map();
+const BAD=new Map();
+function getTile(t,z,r,c,cb){const k=t.id+"/"+z+"/"+r+"/"+c,hit=TC.get(k);if(hit){TC.delete(k);TC.set(k,hit);cb(hit);return}if(BAD.has(k)&&Date.now()-BAD.get(k)<60000){cb(null);return}
+ let f=INF.get(k);if(!f){const im=new Image();im.crossOrigin="anonymous";f={im,cbs:[]};INF.set(k,f);
+  im.onload=()=>{INF.delete(k);TC.set(k,im);while(TC.size>TCMAX)TC.delete(TC.keys().next().value);const a=f.cbs;f.cbs=[];a.forEach(fn=>fn(im))};
+  im.onerror=()=>{INF.delete(k);BAD.set(k,Date.now());const a=f.cbs;f.cbs=[];a.forEach(fn=>fn(null))};im.src=url(t,z,r,c)}
+ f.cbs.push(cb)}
 function loadPatch(P){const gen=++patch.gen,cols=P.c1-P.c0+1,rows=P.r1-P.r0+1,cv=document.createElement("canvas"),ts=P.ts;cv.width=cols*ts;cv.height=rows*ts;const x=cv.getContext("2d"),tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
  // speed: stop tile downloads the old view still had waiting, so the new view's tiles start right away
- if(patch.imgs)patch.imgs.forEach(im=>{if(!im.complete){im.onload=im.onerror=null;im.src=""}});patch.imgs=[];
+ const tid=(P.t||T).id,need=new Set();for(let r=P.r0;r<=P.r1;r++)for(let c=P.c0;c<=P.c1;c++)need.add(tid+"/"+P.z+"/"+r+"/"+c);if(P.z-2>=2)for(let r=Math.floor(P.r0/4);r<=Math.floor(P.r1/4);r++)for(let c=Math.floor(P.c0/4);c<=Math.floor(P.c1/4);c++)need.add(tid+"/"+(P.z-2)+"/"+r+"/"+c);
+ INF.forEach((f,k)=>{if(!need.has(k)){f.im.onload=f.im.onerror=null;f.im.src="";INF.delete(k)}});
  const[w,s,e,n]=P.box;let shown=false;
  // speed: start from what is already on screen. Copy the old close-up (same layer) into the new canvas, so it never goes blank while sharper tiles arrive
  const old=pMat.uniforms.map.value,ob=patch.box,same=patch.key&&patch.key.split(",")[0]===(P.t||T).id;
@@ -1512,17 +1531,20 @@ function loadPatch(P){const gen=++patch.gen,cols=P.c1-P.c0+1,rows=P.r1-P.r0+1,cv
  // speed: request the tiles nearest the centre of the view first, so what you look at sharpens first
  const cc=Math.floor((wrapLon(CAM.lon)+180)/(180/2**P.z)),rc=Math.floor((90-CAM.lat)/(180/2**P.z)),list=[];
  for(let r=P.r0;r<=P.r1;r++)for(let c=P.c0;c<=P.c1;c++)list.push([r,c]);list.sort((a,b)=>Math.hypot(a[0]-rc,a[1]-cc)-Math.hypot(b[0]-rc,b[1]-cc));
- for(const[r,c]of list){const im=new Image();im.crossOrigin="anonymous";patch.imgs.push(im);
-  // speed: show the close-up as soon as its first tile lands, then sharpen tile by tile (it used to wait for every tile)
-  im.onload=()=>{if(gen!==patch.gen)return;x.drawImage(im,(c-P.c0)*ts,(r-P.r0)*ts);tex.needsUpdate=true;got++;okTiles++;if(!shown){shown=true;show()}done()};im.onerror=()=>{errs++;done()};im.src=url(P.t||T,P.z,r,c)}
- stat("Loading "+cols*rows+" tiles from Mars Trek…")}
+ // speed: first a quick, softer preview from 2 zoom levels up (1 tile there covers 4x4 sharp tiles), drawn underneath so sharp tiles always stay on top.
+ // Fresh CTX tiles can take seconds each from Esri, so a handful of preview tiles shows the area long before all sharp tiles arrive.
+ if(P.z-2>=2){const zc=P.z-2,f=4,src=P.t||T;for(let r=Math.floor(P.r0/f);r<=Math.floor(P.r1/f);r++)for(let c=Math.floor(P.c0/f);c<=Math.floor(P.c1/f);c++)
+  getTile(src,zc,r,c,im=>{if(gen!==patch.gen||!im)return;x.save();x.globalCompositeOperation="destination-over";x.drawImage(im,(c*f-P.c0)*ts,(r*f-P.r0)*ts,f*ts,f*ts);x.restore();tex.needsUpdate=true;if(!shown){shown=true;show()}})}
+ // speed: show the close-up as soon as its first tile lands, then sharpen tile by tile (it used to wait for every tile)
+ for(const[r,c]of list)getTile(P.t||T,P.z,r,c,im=>{if(gen!==patch.gen)return;if(!im){errs++;done();return}x.drawImage(im,(c-P.c0)*ts,(r-P.r0)*ts);tex.needsUpdate=true;got++;okTiles++;if(!shown){shown=true;show()}done()});
+ if(left>0)stat("Loading "+left+" of "+cols*rows+" tiles from Mars Trek…")}
 function rebuildPatch(){if(patch.box&&patch.mesh.visible){const[w,s,e,n]=patch.box;const segs=patch.mesh.geometry.parameters?100:Math.round(Math.sqrt(patch.mesh.geometry.attributes.position.count))-1;patch.mesh.geometry.dispose();patch.mesh.geometry=buildGeo(w,e,s,n,segs,segs,Math.max(.0005,(e-w)/segs/2),false)}}
 let failMsg="";function stat(msg){const el=$("tk-stat");if(!el)return;if(!T){el.innerHTML=failMsg;return}
  if(msg){el.textContent=msg;return}
  if(errs>=3&&okTiles===0){const name=T.name;failMsg=`<span style="color:var(--warn)">Couldn't reach Mars Trek for “${name}”, so the built-in map is back on. Check your connection and try again.</span>`;selectTrek(null);return}
  const mpp=patch.mesh.visible?Math.round(180/2**patch.z/TS(T)*RM*D2R*1000):null;
  el.textContent=patch.mesh.visible?`Streaming ${patch.n} tiles at zoom ${patch.z} (about ${mpp<1000?mpp+" m":(mpp/1000).toFixed(1)+" km"} per pixel)`:T.local?"Fly to the area to stream this layer (it only covers a close-up).":"Zoom in to stream sharper tiles."}
-function selectTrek(id){patch.mesh.scale.setScalar(1);if(id)failMsg="";T=TREK.find(t=>t.id===id)||null;errs=0;okTiles=0;patch.key="";pendingKey="";patch.mesh.visible=false;
+function selectTrek(id){patch.mesh.scale.setScalar(1);if(id)failMsg="";T=TREK.find(t=>t.id===id)||null;errs=0;okTiles=0;patch.key="";resetPending();patch.mesh.visible=false;
  document.querySelectorAll("[data-trek]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.trek===id));
  if(!T){if(layer==="trek")setLayer("viking");return}
  BASE.trek=T.local?BASE.viking:globalTex(T);setLayer("trek");needLOD=true;stat();if(T.local&&T.go){flyTo(...T.go)}}
@@ -1536,8 +1558,8 @@ function autoPatch(){if(layer!=="viking"||T){AUTO=null;return}
  const altKm=altCam()*RM,inHot=hotAt(CAM.lat,CAM.lon),jb=(TREK.find(t=>t.id==="jhr")||{}).bbox,inHi=jb&&CAM.lon>=jb[0]&&CAM.lon<=jb[2]&&CAM.lat>=jb[1]&&CAM.lat<=jb[3],
   gb=(TREK.find(t=>t.id==="ghr")||{}).bbox,inGh=gb&&CAM.lon>=gb[0]&&CAM.lon<=gb[2]&&CAM.lat>=gb[1]&&CAM.lat<=gb[3];
  const want=!autoDetail||altKm>=1400||inHi?null:inHot?(inGh&&altKm<25?"ghr":altKm<40?"ctx":null):(altKm<700?"ctx":"vik");
- if(!want){if(AUTO){AUTO=null;patch.mesh.visible=false;patch.key="";pendingKey="";$("st-src").textContent=autoText()}return}
- if(!AUTO||AUTO.id!==want){AUTO=TREK.find(t=>t.id===want);patch.key="";pendingKey="";errs=0;okTiles=0;$("st-src").textContent=autoText()}
+ if(!want){if(AUTO){AUTO=null;patch.mesh.visible=false;patch.key="";resetPending();$("st-src").textContent=autoText()}return}
+ if(!AUTO||AUTO.id!==want){AUTO=TREK.find(t=>t.id===want);patch.key="";resetPending();errs=0;okTiles=0;$("st-src").textContent=autoText()}
  T=AUTO;{const vt=BASE.viking&&BASE.viking.tex;const ok=(AUTO.id==="ctx"||AUTO.id==="ghr")&&vt;pMat.uniforms.tint.value=ok?1:0;if(ok)pMat.uniforms.base.value=vt}patch.mesh.scale.setScalar(1+Math.min(.0005,Math.max(.00002,altKm/RM*.01)));try{updatePatch()}finally{T=null} // lifted ~1.7 km so the coarser globe surface never pokes through
  if(patch.key&&patch.key.startsWith(AUTO.id+","))patch.mesh.visible=true}
 // loading chip: visible whenever sharp imagery or detail textures are still on their way
