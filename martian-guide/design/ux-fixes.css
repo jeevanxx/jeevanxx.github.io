@@ -1,0 +1,61 @@
+/* ===== UX fixes (Dec 2026): search, drawer overlap, contrast, overlay chip, one drawer at a time, globe targets, focus ===== */
+
+/* 1. search keeps a usable width; below 1280 px it folds into an icon that opens on click, focus or "/" */
+@media(min-width:761px){
+ :root .top .search{flex:1 1 240px!important;min-width:200px!important;max-width:340px!important}
+ :root .top .search input{text-overflow:ellipsis!important;white-space:nowrap}
+}
+@media(min-width:1280px){:root .top .search{max-width:420px!important}}
+@media(min-width:761px) and (max-width:1279px){
+ :root .top .search{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important;position:relative;height:42px}
+ :root .top .search input{width:44px!important;min-width:44px!important;padding:9px 0 9px 42px!important;color:transparent!important;cursor:pointer;caret-color:transparent}
+ :root .top .search input::placeholder{color:transparent!important}
+ :root .top .search .sicon{pointer-events:none;z-index:2}
+ :root .top .search:focus-within input{position:absolute;left:0;top:0;width:320px!important;z-index:20;background:#0e1013!important;color:#e2e8f0!important;cursor:text;caret-color:auto;padding-right:14px!important}
+ :root .top .search:focus-within input::placeholder{color:#8b949e!important}
+ :root .top .search #sugg{width:320px;z-index:21}
+ :root .top .search:focus-within{z-index:50!important}
+ :root .top .search:focus-within .sicon{z-index:22}
+}
+
+/* 3. header controls stay readable over bright terrain and overlays */
+.ux-scrim{position:absolute;left:0;right:0;top:0;height:140px;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,10,.72),rgba(5,7,10,.35) 55%,rgba(5,7,10,0))}
+.atlas:has(#intro:not(.out)) .ux-scrim{display:none}
+@media(min-width:761px){
+ :root .tools button:not(.btn-primary):not(.sosbtn),:root .tools .more>button,:root .simseg,:root .top .search input,:root .brand,:root .sitebar{
+  background:rgba(10,14,24,.84)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(255,255,255,.14)!important}
+ :root .tools .btn-primary,:root .tools .sosbtn{border:1px solid rgba(255,255,255,.22)!important;text-shadow:none}
+ :root .tools button[aria-expanded=true]:not(.btn-primary){background:rgba(224,90,43,.22)!important;border-color:#e05a2b!important}
+}
+
+/* 2. drawers: room at the bottom so the last section is never under the fly-to bar */
+@media(min-width:761px){:root .panel.left,:root .panel.right{padding-bottom:88px!important;scroll-padding-bottom:88px}}
+:root .sitebar.ux-nofit{display:none!important}
+
+/* 4. active overlay chip */
+.ux-ovchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 12px;border-radius:999px;background:rgba(10,14,24,.88);border:1px solid rgba(255,255,255,.18);
+ font:500 12.5px "Inter",system-ui,sans-serif;color:#e2e8f0;white-space:nowrap;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ux-ovchip[hidden]{display:none!important}
+.ux-ovchip i{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#388bfd,#2ea043,#d29922);flex:none}
+:root .ux-ovchip button{min-height:0!important;width:24px;height:24px;padding:0!important;border-radius:50%!important;border:0!important;background:rgba(255,255,255,.08)!important;color:#e2e8f0!important;font:600 14px/1 system-ui,sans-serif!important}
+:root .ux-ovchip button:hover{background:rgba(248,81,73,.3)!important}
+.tools .ux-ovchip{align-self:center;margin-left:2px}
+.rail .ux-ovchip{margin:2px 14px 6px 30px;height:28px}
+.ux-ovchip.float{position:absolute;left:50%;transform:translateX(-50%);top:92px;z-index:6}
+@media(max-width:760px){.ux-ovchip.float{top:auto;bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
+
+/* 6. globe targets: pointer, hover, and a waypoint preview while planning */
+:root .site,:root .lab,:root .rank{cursor:pointer}
+:root .site:hover,:root .lab:hover,:root .rank:hover{filter:brightness(1.25);text-decoration:underline;text-underline-offset:3px}
+:root .site:hover i{transform:scale(1.3);transition:transform .15s}
+.ux-planning canvas{cursor:crosshair!important}
+.ux-ghost{position:absolute;left:0;top:0;z-index:5;pointer-events:none;display:flex;align-items:center;gap:8px;transform:translate(-13px,-13px)}
+.ux-ghost[hidden]{display:none}
+.ux-ghost b{width:26px;height:26px;border-radius:50%;border:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(0,0,0,.35);display:grid;place-items:center;color:#ffd166;font:700 14px/1 system-ui}
+.ux-ghost span{font:500 12px "Inter",system-ui,sans-serif;color:#fff;background:rgba(10,14,24,.84);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.ux-ghost.stop b{border-style:solid;border-color:#ffd166}
+
+/* 7. analyse menu groups + visible keyboard focus everywhere */
+.menu .ux-mgrp{display:block;padding:8px 12px 4px;font:600 10.5px "Inter",system-ui,sans-serif;color:#8b949e}
+.menu .ux-mgrp:not(:first-child){margin-top:4px;border-top:1px solid rgba(255,255,255,.1);padding-top:9px}
+:root button:focus-visible,:root a:focus-visible,:root input:focus-visible,:root select:focus-visible,:root [tabindex]:focus-visible,:root input[type=range]:focus-visible{outline:2px solid #ffb38f!important;outline-offset:2px!important}
