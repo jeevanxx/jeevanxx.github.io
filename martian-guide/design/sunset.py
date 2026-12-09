@@ -4,6 +4,7 @@ Only changes looks and wording; every feature, id and data file stays the same."
 import re, sys
 
 src, out = sys.argv[1], sys.argv[2]
+THEME = sys.argv[3] if len(sys.argv) > 3 else "sunset"
 s = open(src, encoding="utf-8").read()
 
 def rep(a, b, count=1, where=None):
@@ -33,27 +34,37 @@ COL = {
     # status colours (only for state, never decoration)
     "#2ea043": "#8dbf9e", "#01872e": "#7fa3cc", "#f85149": "#e0705a", "#d29922": "#e2b45c", "#ffb300": "#e2b45c", "#ffd166": "#e2b45c",
 }
+if THEME == "cinema":
+    # monochrome interface: neutral darks, white for actions, Mars supplies the colour; status colours stay
+    NEUT = {"#17110f": "#08090b", "#120d0c": "#050607", "#1d1614": "#0d0f12", "#2b2321": "#14161a", "#352a27": "#1b1e23", "#3a2f2b": "#1f2228",
+            "#4a3c36": "#2a2e35", "#6a574e": "#3c414a", "#efe6dc": "#f4f2ef", "#dccdbd": "#d9d6d1", "#b9a08a": "#9c9892",
+            "#7fa3cc": "#f4f2ef", "#6c8fb8": "#d9d6d1", "#9bb8d9": "#f4f2ef", "#8dbf9e": "#7bd3a0", "#e0705a": "#ff6b5b", "#e2b45c": "#f2c14e"}
+    COL = {k: NEUT.get(v, v) for k, v in COL.items()}
 RGBA = {"0,229,255": "127,163,204", "0,240,255": "127,163,204", "255,77,42": "224,112,90"}
+if THEME == "cinema":
+    RGBA = {"0,229,255": "244,242,239", "0,240,255": "244,242,239", "255,77,42": "255,107,91"}
 FONTS = [r'"Space Grotesk"', r'"Inter"', r'"IBM Plex Sans"', r'"Hanken Grotesk"', r'"Saira Condensed"', r'"JetBrains Mono"']
 
+FONT = '"Instrument Sans"' if THEME == "cinema" else '"Archivo"'
 def restyle(css):
     for a, b in COL.items():
         css = re.sub(re.escape(a) + r"\b", b, css, flags=re.I)
     for a, b in RGBA.items():
         css = re.sub(r"rgba\(\s*" + a.replace(",", r",\s*") + r"\s*,", f"rgba({b},", css)
     for f in FONTS:
-        css = css.replace(f, '"Archivo"')
+        css = css.replace(f, FONT)
     return css
 
 s = re.sub(r"(<style[^>]*>)(.*?)(</style>)", lambda m: m.group(1) + restyle(m.group(2)) + m.group(3), s, flags=re.S)
 
 # fonts: Archivo (variable width + weight) replaces the five old families; Material Symbols icons stay
 s = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/css2\?family=Saira[^"]*">',
-           '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..800;1,62..125,400..600&display=swap">', s)
+           ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap">' if THEME == "cinema" else '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..800;1,62..125,400..600&display=swap">'), s)
 
 # ---------- 2. the globe's edge: warm dust haze at the ground, sunset blue further out
 rep("col+=vec3(1.,.52,.28)*g*.85*(1.-sky*.7);",
-    "col+=mix(vec3(.95,.68,.46),vec3(.50,.66,.92),clamp((d-1.)/.035,0.,1.))*g*.85*(1.-sky*.7);")
+    "col+=mix(vec3(.95,.68,.46),vec3(.50,.66,.92),clamp((d-1.)/.035,0.,1.))*g*.85*(1.-sky*.7);" if THEME != "cinema" else
+    "col+=mix(vec3(1.,.74,.55),vec3(.62,.72,.86),clamp((d-1.)/.03,0.,1.))*g*.6*(1.-sky*.7);")
 
 # ---------- 3. wording: plain sentence case, no codes or dot strings
 rep("<span>Interplanetary Survival Guide</span>", "<span>A survival map of Mars</span>")
@@ -92,6 +103,7 @@ s = s[:max(0, k - 4000)] + seg.replace("#ffc078", "#d9a76f").replace("#56e0cf", 
 
 # practice mode + phone sheet handle (small script, added once)
 EXTRA_JS = open(__file__.replace("sunset.py", "sunset.js"), encoding="utf-8").read()
+if THEME == "cinema": EXTRA_JS += "\n" + open(__file__.replace("sunset.py", "cinema.js"), encoding="utf-8").read()
 
 # no more "A · B · C": tour step names become "A: B", everything else becomes "A, B"
 s = s.replace("6 · e^", "6 \u22c5 e^")                      # keep the maths "times" sign (different character)
@@ -101,7 +113,7 @@ s = s.replace(">Drag to move · Right-drag or Shift-drag to tilt and turn · Scr
 s = s.replace(" · ", ", ")
 
 # ---------- 4. final style layer
-LAYER = open(__file__.replace("sunset.py", "sunset.css"), encoding="utf-8").read()
+LAYER = open(__file__.replace("sunset.py", "sunset.css" if THEME != "cinema" else "cinema.css"), encoding="utf-8").read()
 i = s.rfind("</html>")
 s = (s[:i] if i > 0 else s) + '\n<style id="sunset">\n' + LAYER + '\n</style>\n<script id="sunset-js">\n' + EXTRA_JS + '\n</script>\n' + (s[i:] if i > 0 else "")
 open(out, "w", encoding="utf-8").write(s)

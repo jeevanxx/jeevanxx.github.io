@@ -1,0 +1,160 @@
+/* ===== Cinema ===== the planet is the only colour; the interface is quiet glass, white type and one floating dock */
+:root{--bg:#050607;--panel:rgba(16,18,22,.72);--panel2:rgba(255,255,255,.06);--ink:#f4f2ef;--ink2:rgba(244,242,239,.6);--ink3:rgba(244,242,239,.42);
+ --rule:rgba(255,255,255,.09);--rule2:rgba(255,255,255,.16);--acc:#f4f2ef;--accink:#08090b;--on:#f4f2ef;--onink:#08090b;--cy:#f4f2ef;
+ --nom:#7bd3a0;--amb:#f2c14e;--crit:#ff6b5b;--bad:#ff6b5b;--warnc:#f2c14e;--amber:#f2c14e;--coral:#f4f2ef;
+ --fd:"Instrument Sans",system-ui,sans-serif;--fb:"Instrument Sans",system-ui,sans-serif;--fm:"Instrument Sans",system-ui,sans-serif;
+ --glass:blur(28px) saturate(150%);--r-panel:22px;--r-ctl:12px;--ease:cubic-bezier(.2,.8,.2,1)}
+
+:root *{text-transform:none!important;letter-spacing:normal!important}
+:root body,:root .atlas{font-family:"Instrument Sans",system-ui,sans-serif!important;color:var(--ink);background:#050607!important}
+:root .ms{font-family:"Material Symbols Outlined"!important}
+:root .wsum b,:root .rail .sens .v,:root .big,:root #i-score,:root .cmpt td,:root .mclk,:root #st-alt,:root .stats b,:root .kbig b{font-variant-numeric:tabular-nums}
+
+/* ---------- glass surfaces */
+:root .panel,:root .tourcard,:root .menu,:root .lb-in,:root #sugg{background:var(--panel)!important;-webkit-backdrop-filter:var(--glass)!important;backdrop-filter:var(--glass)!important;
+ border:1px solid var(--rule)!important;border-radius:var(--r-panel)!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)!important}
+:root .panel{padding:22px 24px!important}
+:root .panel h2,:root .tourcard h2{font:600 22px/1.2 "Instrument Sans",sans-serif!important;color:var(--ink)!important;margin:0 0 6px!important}
+:root .panel h3{font:600 13px/1.3 "Instrument Sans",sans-serif!important;color:var(--ink2)!important;border:0!important;padding:0!important;margin:22px 0 10px!important}
+:root .panel p,:root .panel li,:root .note{font-size:14px;line-height:1.55;color:var(--ink)}
+:root .panel .note,:root .note,:root .srcmini{color:var(--ink2)!important}
+:root .panel hr,:root .panel .sec{border-color:var(--rule)!important}
+
+/* ---------- controls: quiet outlines; the main action is solid white */
+:root button,:root .btnlink{font:500 14px "Instrument Sans",sans-serif!important;border-radius:var(--r-ctl)!important;background:var(--panel2)!important;border:1px solid transparent!important;color:var(--ink)!important;box-shadow:none!important}
+:root button:hover,:root .btnlink:hover{background:rgba(255,255,255,.11)!important}
+:root button[aria-pressed=true],:root button[aria-expanded=true],:root .presets button[aria-pressed=true]{background:var(--ink)!important;color:var(--accink)!important;border-color:var(--ink)!important}
+:root button[aria-pressed=true] *,:root .presets button[aria-pressed=true] small,:root .presets button[aria-pressed=true] span{color:rgba(8,9,11,.7)!important}
+:root .btn-primary,:root .btn-primary:hover{background:var(--ink)!important;color:var(--accink)!important;font-weight:600!important}
+:root button:focus-visible,:root a:focus-visible,:root input:focus-visible,:root select:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px!important}
+:root select,:root input[type=text],:root input[type=search]{font-family:"Instrument Sans",sans-serif!important;background:var(--panel2)!important;border:1px solid var(--rule)!important;color:var(--ink)!important;border-radius:var(--r-ctl)!important}
+:root input[type=checkbox]{accent-color:var(--ink)}
+:root button.x,:root button[id$="-close"]{border-radius:999px!important;width:32px;height:32px;padding:0!important}
+
+/* ---------- what stays on screen: name, search, dock, a few map controls */
+:root .rail,:root .sitebar,:root .simseg,:root #btn-tour,:root #btn-sos,:root .tools{display:none!important}
+:root .brand{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:6px 4px!important}
+:root .brand svg{display:none}
+:root .brand strong{font:600 19px/1.1 "Instrument Sans",sans-serif!important;color:var(--ink)!important}
+:root .brand span{display:none!important}
+:root .mclk{font:400 12.5px "Instrument Sans",sans-serif!important;color:var(--ink2)!important;margin-top:3px}
+:root .mclk i{background:var(--nom)!important}
+:root .search input{font:400 15px "Instrument Sans",sans-serif!important;background:var(--panel)!important;-webkit-backdrop-filter:var(--glass)!important;backdrop-filter:var(--glass)!important;
+ border:1px solid var(--rule)!important;border-radius:999px!important;color:var(--ink)!important;padding-left:44px!important}
+:root .search input::placeholder{color:var(--ink3)}
+:root .search input:focus{border-color:var(--rule2)!important;box-shadow:none!important}
+:root .nav{gap:6px!important}
+:root .nav button{width:40px!important;height:40px!important;min-height:0!important;padding:0!important;border-radius:999px!important;background:var(--panel)!important;-webkit-backdrop-filter:var(--glass)!important;backdrop-filter:var(--glass)!important;border:1px solid var(--rule)!important;font-size:13px!important}
+:root .status{background:none!important;border:0!important;font:400 12px "Instrument Sans",sans-serif!important;color:var(--ink3)!important;pointer-events:none}
+:root .status #st-cursor{display:none}
+
+/* the dock: one floating glass bar for the main jobs (desktop and phone) */
+:root .tabbar{display:flex!important;position:absolute!important;left:50%!important;right:auto!important;bottom:28px!important;transform:translateX(-50%);z-index:8;gap:2px;padding:6px!important;
+ background:var(--panel)!important;-webkit-backdrop-filter:var(--glass)!important;backdrop-filter:var(--glass)!important;border:1px solid var(--rule)!important;border-radius:999px!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)!important;width:auto!important}
+:root .tabbar button{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;min-height:44px!important;padding:0 18px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--ink2)!important;font:500 14px "Instrument Sans",sans-serif!important}
+:root .tabbar button .ms{font-size:20px!important}
+:root .tabbar button:hover{color:var(--ink)!important;background:rgba(255,255,255,.07)!important}
+:root .tabbar button.on{background:var(--ink)!important;color:var(--accink)!important}
+:root .atlas:has(#intro:not(.out)) .tabbar,:root .atlas.touring .tabbar{display:none!important}
+
+/* emergency: always there, small, top right; red only here and for danger readings */
+:root .phsos{display:inline-flex!important;position:absolute!important;top:24px!important;right:24px!important;left:auto!important;z-index:8;gap:6px;align-items:center;
+ background:rgba(255,107,91,.14)!important;color:#ffb3a9!important;border:1px solid rgba(255,107,91,.45)!important;border-radius:999px!important;padding:8px 14px!important;font:600 13px "Instrument Sans",sans-serif!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+:root .phsos:hover{background:rgba(255,107,91,.24)!important}
+:root .atlas:has(#intro:not(.out)) .phsos{display:none!important}
+
+/* panels float between the search and the dock */
+@media(min-width:761px){
+ :root .panel.left{top:92px!important;bottom:104px!important;left:24px!important;width:400px!important;max-height:none!important}
+ :root .panel.right{top:92px!important;bottom:104px!important;right:24px!important;max-height:none!important}
+}
+
+/* readings: white for normal, red only over the limit */
+:root .suitbar,:root .bar{background:rgba(255,255,255,.1)!important;border-radius:999px!important;overflow:hidden}
+:root .suitbar i,:root .bar b,:root .fitrow b,:root .tprog i{background:var(--ink)!important}
+:root .suitbar i.over,:root .bar.low b{background:var(--crit)!important}
+:root .verdict{background:rgba(255,255,255,.05)!important;border:0!important;border-radius:14px!important;padding:14px 16px!important}
+:root .verdict.bad{background:rgba(255,107,91,.1)!important}
+:root #w-verdict .verdict.go::before,:root #w-verdict .verdict.nogo::before{display:inline-block;font:600 12px "Instrument Sans",sans-serif;padding:3px 10px;border-radius:999px;margin-bottom:8px}
+:root #w-verdict .verdict.go::before{content:"Go";background:rgba(123,211,160,.16);color:var(--nom)}
+:root #w-verdict .verdict.nogo::before{content:"No go";background:rgba(255,107,91,.18);color:var(--crit)}
+:root .wsum b{font:500 30px/1.1 "Instrument Sans",sans-serif!important;color:var(--ink)!important}
+:root .wsum span,:root .suitlab{font:400 12.5px "Instrument Sans",sans-serif!important;color:var(--ink2)!important}
+:root .tbadge{border:0!important;background:rgba(255,255,255,.06)!important;color:var(--ink2)!important;border-radius:999px!important;font-size:12px!important}
+
+/* measured vs model: solid = measured, dashed = model */
+:root .lbl{font:500 11.5px "Instrument Sans",sans-serif!important;padding:1px 8px!important;border-radius:999px!important}
+:root .lbl.m,:root .lbl.d{color:var(--ink)!important;border:1px solid var(--rule2)!important}
+:root .lbl.s,:root .simtag{color:var(--amb)!important;border:1px dashed rgba(242,193,78,.6)!important;background:none!important}
+:root .simtag{font:500 12px "Instrument Sans",sans-serif!important;padding:2px 10px!important;border-radius:999px!important}
+:root .histbadge{font:500 12px "Instrument Sans",sans-serif!important;color:var(--ink2)!important;border:1px solid var(--rule2)!important;background:none!important}
+:root .tag,:root .chip{border-radius:999px!important}
+
+/* assistant */
+:root #ask.panel{background:var(--panel)!important}
+:root .amsg.bot{border-left:0!important;padding-left:0!important}
+:root .amsg.me{background:rgba(255,255,255,.08)!important;border:0!important;border-radius:14px!important}
+:root .achips button{background:transparent!important;border:1px solid var(--rule2)!important;border-radius:999px!important}
+:root .sun-practice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 4px;background:rgba(255,107,91,.1);border:1px solid rgba(255,107,91,.4);border-radius:14px;padding:10px 12px;font:500 14px/1.4 "Instrument Sans",sans-serif;color:var(--ink)}
+.sun-practice[hidden]{display:none!important}
+.sun-practice .t{flex:1 1 200px}.sun-practice .ms{color:var(--crit);font-size:20px}
+
+/* the loading message */
+:root #sharp-load{left:50%!important;right:auto!important;top:auto!important;bottom:96px!important;transform:translateX(-50%)!important;background:var(--panel)!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);
+ border:1px solid var(--rule)!important;border-radius:999px!important;font:500 13px "Instrument Sans",sans-serif!important;color:var(--ink2)!important}
+:root #sharp-load i{border-color:var(--ink)!important;border-right-color:transparent!important}
+
+/* ---------- home: a title screen */
+:root .intro{background:radial-gradient(120% 90% at 0% 50%,rgba(5,6,7,.92) 0,rgba(5,6,7,.55) 45%,rgba(5,6,7,0) 70%)!important}
+:root .intro .kick{font:500 14px "Instrument Sans",sans-serif!important;color:var(--ink2)!important;margin-bottom:18px!important}
+:root .intro h1{font:500 clamp(44px,6vw,84px)/.98 "Instrument Sans",sans-serif!important;color:var(--ink)!important;max-width:9.5ch;letter-spacing:-.025em!important}
+:root .intro p{font:400 18px/1.55 "Instrument Sans",sans-serif!important;color:var(--ink2)!important;max-width:30em;margin-top:22px!important}
+:root .intro .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px!important}
+:root .intro .cta button{min-height:50px;padding:0 26px!important;border-radius:999px!important;font-size:15px!important}
+:root .intro .cta .btn-primary{background:var(--ink)!important;color:var(--accink)!important}
+:root .intro .cta .btn-ghost,:root .intro .cta button:not(.btn-primary){background:rgba(255,255,255,.08)!important;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+:root .intro .stats{display:flex!important;gap:36px;margin-top:44px!important;padding-top:22px;border-top:1px solid var(--rule)}
+:root .intro .stats b{font:500 26px "Instrument Sans",sans-serif!important;color:var(--ink)!important}
+:root .intro .stats span{font:400 13px "Instrument Sans",sans-serif!important;color:var(--ink2)!important}
+:root .intro small{font:400 13px/1.5 "Instrument Sans",sans-serif!important;color:var(--ink3)!important}
+:root .intro a,:root a{color:var(--ink)!important}
+
+/* motion only when you act */
+@media (prefers-reduced-motion:no-preference){:root .panel:not([hidden]){animation:cinIn .28s var(--ease)!important}}
+@keyframes cinIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+
+/* ---------- phones */
+@media(max-width:760px){
+ :root .tabbar{left:12px!important;right:12px!important;transform:none!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;justify-content:space-between}
+ :root .tabbar button{flex-direction:column!important;gap:2px;padding:0 4px!important;font-size:11px!important;min-height:52px!important;flex:1}
+ :root .tabbar button.on{border-radius:16px!important}
+ :root .phsos{top:16px!important;right:16px!important;padding:7px 12px!important}
+ :root .brand{padding:4px 2px!important}
+ :root .panel{left:8px!important;right:8px!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;border-radius:24px!important;padding-top:26px!important}
+ :root .panel::before{content:"";position:absolute;top:9px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--rule2)}
+ :root .panel.sun-tall{max-height:calc(100% - 150px)!important}
+ :root .panel button,:root .nav button{min-height:44px}
+ :root .nav button{width:44px!important;height:44px!important}
+ :root .status{bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ :root #sharp-load{bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+ :root .intro h1{font-size:44px!important}
+ :root .intro .stats{gap:22px;flex-wrap:wrap}
+}
+
+/* polish after the first look */
+:root .sicon{z-index:2;color:var(--ink3)!important;left:16px!important;top:12px!important}
+:root #labels{clip-path:none!important}
+:root .lab{background:none!important;border:0!important;box-shadow:none!important;font:500 11.5px/1.2 "Instrument Sans",sans-serif!important;color:rgba(255,255,255,.78)!important;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)!important}
+:root .lab.lg{font-size:13px!important;font-weight:600!important;color:rgba(255,255,255,.95)!important}
+:root .lab.area{font-style:normal!important;color:rgba(255,255,255,.6)!important}
+:root #go-full{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0 8px!important;color:var(--ink2)!important;text-decoration:underline;text-underline-offset:4px}
+:root #go-full:hover{color:var(--ink)!important}
+:root #w-verdict .verdict.go::before,:root #w-verdict .verdict.nogo::before{display:table!important}
+:root .nav button[aria-pressed=true]{background:var(--ink)!important}
+:root .nav button[aria-pressed=true] svg,:root .nav button[aria-pressed=true] .ms{color:#08090b!important;stroke:#08090b}
+:root #ask.panel{--panel:rgba(16,18,22,.72);background:rgba(16,18,22,.72)!important;display:flex!important;flex-direction:column!important}
+:root #ask .alog{flex:1 1 0!important;min-height:150px!important;max-height:none!important}
+:root #ask .achips,:root #ask .aform,:root #ask .aimode,:root #ask .phead,:root #ask .sun-practice{flex:none!important}
+:root #ask>.note{flex:none;font-size:12.5px!important}
+@media(min-width:761px){:root #ask .achips{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}:root #ask .achips button{flex:none}}
+:root #ask.panel{overflow-y:auto!important}
