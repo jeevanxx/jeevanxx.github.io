@@ -1496,12 +1496,25 @@ function wantPatch(){if(!T)return null;const altKm=altCam()*RM;if(altKm>1400)ret
  c0=Math.max(0,c0);c1=Math.min(2**(z+1)-1,c1);
  return{t:T,z,c0,c1,r0,r1,ts,box:[-180+c0*d,90-(r1+1)*d,-180+(c1+1)*d,90-r0*d],key:[T.id,z,c0,c1,r0,r1].join(",")}}
 let pendingKey="",timer=0;
-function updatePatch(){const P=wantPatch();if(!P){patch.mesh.visible=false;patch.key="";stat();return}if(P.key===patch.key||P.key===pendingKey)return;pendingKey=P.key;clearTimeout(timer);timer=setTimeout(()=>loadPatch(P),250)}
+function updatePatch(){const P=wantPatch();if(!P){patch.mesh.visible=false;patch.key="";stat();return}if(P.key===patch.key||P.key===pendingKey)return;pendingKey=P.key;clearTimeout(timer);timer=setTimeout(()=>loadPatch(P),120)}
 function loadPatch(P){const gen=++patch.gen,cols=P.c1-P.c0+1,rows=P.r1-P.r0+1,cv=document.createElement("canvas"),ts=P.ts;cv.width=cols*ts;cv.height=rows*ts;const x=cv.getContext("2d"),tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
- let left=cols*rows,got=0;const done=()=>{if(--left>0||gen!==patch.gen)return;pendingKey="";if(!got){stat();return}const[w,s,e,n]=P.box,segs=Math.min(220,Math.max(48,Math.round(80*Math.max(cols,rows)/4)));
+ // speed: stop tile downloads the old view still had waiting, so the new view's tiles start right away
+ if(patch.imgs)patch.imgs.forEach(im=>{if(!im.complete){im.onload=im.onerror=null;im.src=""}});patch.imgs=[];
+ const[w,s,e,n]=P.box;let shown=false;
+ // speed: start from what is already on screen. Copy the old close-up (same layer) into the new canvas, so it never goes blank while sharper tiles arrive
+ const old=pMat.uniforms.map.value,ob=patch.box,same=patch.key&&patch.key.split(",")[0]===(P.t||T).id;
+ if(same&&ob&&old!==blank&&old.image&&patch.mesh.visible){const[ow,os,oe,on]=ob;if(ow<e&&oe>w&&os<n&&on>s)try{x.drawImage(old.image,(ow-w)/(e-w)*cv.width,(n-on)/(n-s)*cv.height,(oe-ow)/(e-w)*cv.width,(on-os)/(n-s)*cv.height);shown=true}catch(err){}}
+ const show=()=>{const segs=Math.min(220,Math.max(48,Math.round(80*Math.max(cols,rows)/4)));
   if(patch.mesh.geometry)patch.mesh.geometry.dispose();patch.mesh.geometry=buildGeo(w,e,s,n,segs,segs,Math.max(.0005,(e-w)/segs/2),false);
-  if(pMat.uniforms.map.value!==blank&&pMat.uniforms.map.value!==tex)pMat.uniforms.map.value.dispose();pMat.uniforms.map.value=tex;pMat.uniforms.rect.value.set((w+180)/360,(s+90)/180,(e-w)/360,(n-s)/180);patch.mesh.visible=true;patch.key=P.key;patch.z=P.z;patch.n=got;patch.box=P.box;stat()};
- for(let r=P.r0;r<=P.r1;r++)for(let c=P.c0;c<=P.c1;c++){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{if(gen!==patch.gen)return;x.drawImage(im,(c-P.c0)*ts,(r-P.r0)*ts);tex.needsUpdate=true;got++;okTiles++;done()};im.onerror=()=>{errs++;done()};im.src=url(P.t||T,P.z,r,c)}
+  if(pMat.uniforms.map.value!==blank&&pMat.uniforms.map.value!==tex)pMat.uniforms.map.value.dispose();pMat.uniforms.map.value=tex;pMat.uniforms.rect.value.set((w+180)/360,(s+90)/180,(e-w)/360,(n-s)/180);patch.mesh.visible=true;patch.key=P.key;patch.z=P.z;patch.box=P.box};
+ if(shown)show();
+ let left=cols*rows,got=0;const done=()=>{if(gen!==patch.gen)return;patch.n=got;if(--left>0){if(got%4===0)stat("Loaded "+got+" of "+cols*rows+" tiles from Mars Trek…");return}pendingKey="";stat()};
+ // speed: request the tiles nearest the centre of the view first, so what you look at sharpens first
+ const cc=Math.floor((wrapLon(CAM.lon)+180)/(180/2**P.z)),rc=Math.floor((90-CAM.lat)/(180/2**P.z)),list=[];
+ for(let r=P.r0;r<=P.r1;r++)for(let c=P.c0;c<=P.c1;c++)list.push([r,c]);list.sort((a,b)=>Math.hypot(a[0]-rc,a[1]-cc)-Math.hypot(b[0]-rc,b[1]-cc));
+ for(const[r,c]of list){const im=new Image();im.crossOrigin="anonymous";patch.imgs.push(im);
+  // speed: show the close-up as soon as its first tile lands, then sharpen tile by tile (it used to wait for every tile)
+  im.onload=()=>{if(gen!==patch.gen)return;x.drawImage(im,(c-P.c0)*ts,(r-P.r0)*ts);tex.needsUpdate=true;got++;okTiles++;if(!shown){shown=true;show()}done()};im.onerror=()=>{errs++;done()};im.src=url(P.t||T,P.z,r,c)}
  stat("Loading "+cols*rows+" tiles from Mars Trek…")}
 function rebuildPatch(){if(patch.box&&patch.mesh.visible){const[w,s,e,n]=patch.box;const segs=patch.mesh.geometry.parameters?100:Math.round(Math.sqrt(patch.mesh.geometry.attributes.position.count))-1;patch.mesh.geometry.dispose();patch.mesh.geometry=buildGeo(w,e,s,n,segs,segs,Math.max(.0005,(e-w)/segs/2),false)}}
 let failMsg="";function stat(msg){const el=$("tk-stat");if(!el)return;if(!T){el.innerHTML=failMsg;return}
