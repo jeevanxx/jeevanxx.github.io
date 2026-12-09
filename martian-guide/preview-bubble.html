@@ -475,6 +475,35 @@ h2{font-size:23px}
 </aside>
 
 
+<style id="hud-css">.hud{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;color:#F8FAFC;font-family:"Inter",system-ui,sans-serif;
+ background:linear-gradient(180deg,rgba(6,8,15,.35),rgba(6,8,15,0) 18%,rgba(6,8,15,0) 64%,rgba(6,8,15,.7));border-left:1px solid rgba(148,163,184,.28)}
+.hud[hidden]{display:none}
+.hud button{pointer-events:auto}
+.hud-top{display:flex;align-items:center;gap:10px;padding:92px 18px 16px;flex-wrap:wrap}
+.hud-tag{font:600 13px "Space Grotesk","Inter",sans-serif;letter-spacing:.02em}
+.hud-hdg{margin-left:auto;font:500 13px "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#CBD5E1}
+.hud-hdg b{color:#38BDF8;font-weight:600}
+:root:root .hud .hud-x,:root:root .hud .hud-map{min-height:0;height:30px;padding:0 10px;border-radius:8px;background:rgba(11,16,27,.8);border:1px solid rgba(148,163,184,.3);color:#F8FAFC;font:500 13px "Inter",sans-serif}
+.hud-map{display:none}
+.hud-ret{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(248,250,252,.75);border-radius:50%}
+.hud-ret::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:#F8FAFC;border-radius:50%}
+.hud-bottom{padding:14px 18px 18px}
+.hud-state{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.55);font:600 13px "Inter",sans-serif;color:#d1fae5}
+.hud-state::before{content:"";width:8px;height:8px;border-radius:50%;background:#34D399}
+.hud-state.bad{background:rgba(239,68,68,.2);border-color:#EF4444;color:#fecaca}
+.hud-state.bad::before{background:#EF4444}
+.hud-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.hud-row span{display:block;font:500 11px "Inter",sans-serif;color:#CBD5E1}
+.hud-row b{display:block;font:600 20px "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#F8FAFC;margin-top:2px;white-space:nowrap}
+.hud-o2 em{display:block;height:4px;margin-top:6px;border-radius:2px;background:rgba(148,163,184,.25);overflow:hidden}
+.hud-o2 em i{display:block;height:100%;background:#38BDF8}
+.hud-ctl{display:flex;align-items:center;gap:12px;margin-top:12px;font:500 12.5px "JetBrains Mono",ui-monospace,monospace;color:#CBD5E1}
+:root:root .hud .hud-play{min-height:0;height:34px;padding:0 16px;border-radius:8px;background:#E87A3E;border:0;color:#160b04;font:600 13px "Inter",sans-serif}
+.hud-back{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:140px;padding:8px 16px;border-radius:999px;background:#E87A3E;color:#160b04;border:0;font:600 13px "Inter",sans-serif}
+.hud-back[hidden]{display:none}
+.atlas.hud-on .sitebar,.atlas.hud-on .ux-ghost,.atlas.hud-on .nav,.atlas.hud-on .ux-ovchip{display:none!important}
+@media(max-width:760px){.atlas.hud-on:not(.hud-map) #walk{visibility:hidden!important}.hud{border-left:0}.hud-top{padding-top:184px}.hud-map{display:inline-block}.hud-row{grid-template-columns:repeat(2,minmax(0,1fr))}.hud-bottom{padding-bottom:96px}}
+</style>
 <style id="bubble-css">.pin.astro{display:block;width:14px;height:14px;padding:0;border-radius:50%;background:#F8FAFC;box-shadow:0 0 0 3px #38BDF8,0 0 14px 2px rgba(56,189,248,.8)}#w-bub .sl{display:block!important;margin:12px 0 6px}#w-bub .sl>span{display:block;margin-bottom:4px}#w-bub .sl input{width:100%!important}#w-bub .sl output{display:block!important;text-align:left!important;white-space:normal!important;width:auto!important;margin-top:4px;font-variant-numeric:tabular-nums}#w-bub .wsum{margin-top:10px}</style>
 <aside id="walk" class="panel left walkp" hidden aria-label="Marswalk planner">
   <div class="phead"><div><h2>Plan a Marswalk</h2><p class="sub">Pick a route or click Mars to drop waypoints. Mark science stops with ★.</p></div><button class="x" id="w-close" aria-label="Close Marswalk planner">×</button></div>
@@ -491,6 +520,7 @@ h2{font-size:23px}
     <label class="sl" for="b-t"><span>Astronaut position</span><input id="b-t" type="range" min="0" max="0" step="5" value="0"><output id="b-t-o"></output></label>
     <label class="check" for="b-on"><input id="b-on" type="checkbox" checked> Show the bubble on the map</label>
     <div id="b-out"></div>
+    <button id="b-hud" class="btn-primary" type="button" aria-pressed="false" style="width:100%;margin-top:10px">Open suit view</button>
   </div>
   <button id="w-debrief" class="btn-primary" type="button" style="width:100%;margin:8px 0 4px" hidden>Generate mission debrief</button>
   <div id="w-res" class="sec" hidden></div>
@@ -1559,6 +1589,88 @@ const _ulBub=updateLabels;updateLabels=function(){_ulBub();const show=BUB.res&&!
  if(!show||!R){BUB.pin.hidden=true;return}const p=BUB.res.pos,q=posOf(p.lat,p.lon,.00003);if(facing(q)<(CAM.tilt>.3?.02:.08)){BUB.pin.hidden=true;return}
  const sc=screenOf(q,host.clientWidth,host.clientHeight);if(sc.z>1){BUB.pin.hidden=true;return}BUB.pin.hidden=false;BUB.pin.style.transform=`translate(${sc.x}px,${sc.y}px) translate(-50%,-50%)`};
 window._bubble={compute:()=>bubCompute(),state:BUB,refresh:()=>bubRefresh()};
+// ---------- Phase 2: "Mission Control vs Suit view" split screen. One canvas, two cameras:
+// left = the usual mission-control camera, right = a camera at the astronaut's eye on the real terrain,
+// with only the critical readouts (from the same simulated planner model as the safety bubble).
+// Phones: the suit view fills the screen, with a button to switch back to the map.
+const HUD={on:false,map:false,cam:new THREE.PerspectiveCamera(62,1,2e-7,.03),play:false,speed:6,lastT:0,lastBub:0,el:null,hdg:0};
+const hudRects=()=>{const w=host.clientWidth,h=host.clientHeight,phone=w<=760;
+ if(phone)return HUD.map?{main:[0,0,w,h],hud:null,w,h}:{main:null,hud:[0,0,w,h],w,h};
+ const hw=Math.round(w*.46);return{main:[0,0,w-hw,h],hud:[w-hw,0,hw,h],w,h}};
+// labels and clicks follow the mission-control half
+const _screenOfHud=screenOf;
+screenOf=function(p,Wd,Hh){if(!HUD.on)return _screenOfHud(p,Wd,Hh);const R2=hudRects();if(!R2.main)return{x:-999,y:-999,z:2};const[x,y,w,h]=R2.main;tv.copy(p).project(camera);
+ return{x:x+(tv.x+1)/2*w,y:y+(1-tv.y)/2*h,z:Math.abs(tv.x)>1.02||Math.abs(tv.y)>1.02?2:tv.z}};
+const _pickAtHud=pickAt;
+pickAt=function(cx,cy){if(!HUD.on)return _pickAtHud(cx,cy);const R2=hudRects();if(!R2.main)return null;const[x,y,w,h]=R2.main,r=host.getBoundingClientRect(),lx=cx-r.left-x,ly=cy-r.top-y;
+ if(lx<0||ly<0||lx>w||ly>h)return null;return _pickAtHud(r.left+lx/w*r.width,r.top+ly/h*r.height)};
+// where the astronaut is and which way they face, smoothly along the planned route
+function hudPose(){const S=R&&R.S;if(!S||S.length<2){const p=W.pts[0];return p?{lat:p.lat,lon:p.lon,next:null}:null}
+ const T=BUB.tMin/60;let k=0;while(k<S.length-2&&S[k+1].t<=T)k++;const a=S[k],b=S[k+1],f=b.t>a.t?Math.min(1,Math.max(0,(T-a.t)/(b.t-a.t))):0;
+ const p=slerpLL(a,b,f);let j=k+1;while(j<S.length-1&&dist(p.lat,p.lon,S[j].lat,S[j].lon)<.06)j++;return{lat:p.lat,lon:p.lon,next:S[j]}}
+const hv=new THREE.Vector3(),hu=new THREE.Vector3();
+function hudCamera(){const P=hudPose();if(!P)return false;const eye=(2.2*exag)/(RM*1000);
+ const E=posOf(P.lat,P.lon,eye),up=hu.copy(E).normalize();let T;
+ if(P.next){const ahead=posOf(P.next.lat,P.next.lon,eye*.35);T=ahead}else{T=posOf(P.lat+.01,P.lon,0)}
+ // look along the route, a little below the horizon
+ hv.subVectors(T,E);hv.addScaledVector(up,-hv.dot(up));if(hv.lengthSq()<1e-18)hv.set(0,1,0);hv.normalize();const look=E.clone().add(hv.clone().multiplyScalar(1e-4)).addScaledVector(up,-1e-4*Math.tan(2.5*D2R));
+ HUD.cam.position.copy(E);HUD.cam.up.copy(up);HUD.cam.lookAt(look);HUD.cam.updateMatrixWorld();
+ // compass heading (degrees from north) for the readout
+ const e=posOf(P.lat,P.lon+.01,eye).sub(E),n=posOf(P.lat+.01,P.lon,eye).sub(E);e.addScaledVector(up,-e.dot(up)).normalize();n.addScaledVector(up,-n.dot(up)).normalize();
+ HUD.hdg=(Math.atan2(hv.dot(e),hv.dot(n))/D2R+360)%360;HUD.pos=P;return true}
+// draw both halves
+const _renderHud=renderer.render.bind(renderer),hcc=new THREE.Color();
+renderer.render=function(sc,cam){if(!HUD.on||cam!==camera)return _renderHud(sc,cam);const R2=hudRects();
+ renderer.setScissorTest(true);
+ if(R2.main){const[x,y,w,h]=R2.main;if(Math.abs(camera.aspect-w/h)>1e-3){camera.aspect=w/h;camera.updateProjectionMatrix()}renderer.setViewport(x,R2.h-y-h,w,h);renderer.setScissor(x,R2.h-y-h,w,h);_renderHud(sc,camera)}
+ if(R2.hud&&hudCamera()){const[x,y,w,h]=R2.hud;HUD.cam.aspect=w/h;HUD.cam.updateProjectionMatrix();
+  const s0=atmU.sky.value,o0=starU.uO.value,hz=SH.haze.value;renderer.getClearColor(hcc);const ca=renderer.getClearAlpha();
+  const sun=HUD.pos&&R?sunElev(HUD.pos.lat,marsTime(planMs()).dec,R.sunH(BUB.tMin/60)):20;
+  // anything drawn to show through the terrain (route, bubble, rover traverses, markers) is for the map view, not the eye view
+  const hide=[];sc.traverse(o=>{const m=o.material;if(o.visible&&m&&!Array.isArray(m)&&m.depthTest===false)hide.push(o)});hide.forEach(o=>o.visible=false);
+  atmU.sky.value=1;SH.haze.value=.35;starU.uO.value=sun<0?.6:0;atmU.C.value.set(0,0,0).applyMatrix4(HUD.cam.matrixWorldInverse);
+  // daytime Mars sky is butterscotch; it darkens towards dusk (simple visual cue, not a measurement)
+  renderer.setClearColor(sun>6?0xb89a7c:sun>0?0x8a7a78:0x1b1820);
+  renderer.setViewport(x,R2.h-y-h,w,h);renderer.setScissor(x,R2.h-y-h,w,h);_renderHud(sc,HUD.cam);
+  hide.forEach(o=>o.visible=true);atmU.sky.value=s0;starU.uO.value=o0;SH.haze.value=hz;atmU.C.value.set(0,0,0).applyMatrix4(camera.matrixWorldInverse);renderer.setClearColor(hcc,ca)}
+ renderer.setScissorTest(false);renderer.setViewport(0,0,R2.w,R2.h);hudOverlay(R2)};
+// readouts (simulated): only what an astronaut needs at a glance
+function hudOverlay(R2){const el=HUD.el;if(!el)return;if(!R2.hud){el.hidden=true;return}el.hidden=false;const[x,y,w,h]=R2.hud;el.style.left=x+"px";el.style.top=y+"px";el.style.width=w+"px";el.style.height=h+"px";
+ const B=BUB.res;if(!B||!HUD.pos)return;const C=caps(),u=B.used,o2=Math.max(0,100*(1-u.o2/C.o2)),tl=Math.max(0,B.left.t),dB=dist(HUD.pos.lat,HUD.pos.lon,W.pts[0].lat,W.pts[0].lon);
+ const bb=(()=>{const a=HUD.pos,b=W.pts[0],y1=Math.sin((b.lon-a.lon)*D2R)*Math.cos(b.lat*D2R),x1=Math.cos(a.lat*D2R)*Math.sin(b.lat*D2R)-Math.sin(a.lat*D2R)*Math.cos(b.lat*D2R)*Math.cos((b.lon-a.lon)*D2R);return(Math.atan2(y1,x1)/D2R+360)%360})();
+ let rel=((bb-HUD.hdg+540)%360)-180;const safe=B.here>=0;
+ const set=(k,v)=>{const n=el.querySelector(`[data-h="${k}"]`);if(n&&n.textContent!==v)n.textContent=v};
+ set("o2",n0(o2)+"%");set("time",fmtH(tl));set("base",fmtKm(dB));set("home",B.homeAt?fmtH(B.homeAt.t):"–");set("hdg",String(Math.round(HUD.hdg)).padStart(3,"0")+"°");
+ set("dir",Math.abs(rel)<12?"Base ahead":rel>0?`Base ${Math.round(rel)}° right`:`Base ${Math.round(-rel)}° left`);
+ set("clock",(BUB.tMin?fmtH(BUB.tMin/60):"0 min")+" into the walk");
+ const st=el.querySelector(".hud-state");st.classList.toggle("bad",!safe);set("state",safe?"Inside safety bubble":"Outside safety bubble: turn back");
+ el.querySelector(".hud-o2 i").style.width=o2.toFixed(1)+"%";el.querySelector(".hud-play").textContent=HUD.play?"Pause":"Walk ▶"}
+function hudBuild(){if(HUD.el)return;const el=document.createElement("div");el.className="hud";el.hidden=true;el.setAttribute("role","region");el.setAttribute("aria-label","Suit view: what the astronaut sees, with simulated suit readouts");
+ el.innerHTML=`<div class="hud-top"><span class="hud-tag">Suit view</span><span class="simtag">SIMULATED</span><span class="hud-hdg"><b data-h="hdg"></b> <span data-h="dir"></span></span><button class="hud-map" type="button">Map</button><button class="hud-x" type="button" aria-label="Close suit view">×</button></div>
+ <div class="hud-ret" aria-hidden="true"></div>
+ <div class="hud-bottom"><div class="hud-state" role="status"><span data-h="state"></span></div>
+  <div class="hud-row"><div class="hud-o2"><span>Oxygen</span><b data-h="o2"></b><em><i></i></em></div><div><span>Suit time left</span><b data-h="time"></b></div><div><span>Base</span><b data-h="base"></b></div><div><span>Way home</span><b data-h="home"></b></div></div>
+  <div class="hud-ctl"><button class="hud-play" type="button">Walk ▶</button><span data-h="clock"></span></div></div>`;
+ (document.querySelector(".atlas")||document.body).appendChild(el);HUD.el=el;
+ el.querySelector(".hud-x").onclick=()=>hudSet(false);el.querySelector(".hud-map").onclick=()=>{HUD.map=true;el.hidden=true;document.querySelector(".atlas")?.classList.add("hud-map");hudMapBtn()};
+ el.querySelector(".hud-play").onclick=()=>{const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)}}
+// phone: a button on the map to go back to the suit view
+function hudMapBtn(){let b=$("hud-back");if(!b){b=document.createElement("button");b.id="hud-back";b.type="button";b.className="hud-back";b.textContent="Suit view";b.onclick=()=>{HUD.map=false;b.hidden=true;document.querySelector(".atlas")?.classList.remove("hud-map")};(document.querySelector(".atlas")||document.body).appendChild(b)}b.hidden=!(HUD.on&&HUD.map)}
+// "Walk": the astronaut moves along the route (6 route-minutes per second), the bubble follows
+function hudTick(now){if(!HUD.play||!HUD.on)return;const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!HUD.lastT)HUD.lastT=now;const dt=(now-HUD.lastT)/1000;HUD.lastT=now;
+ BUB.tMin=Math.min(tot,BUB.tMin+dt*HUD.speed);const sl=$("b-t");if(sl){sl.value=String(Math.round(BUB.tMin));$("b-t-o").textContent=fmtH(BUB.tMin/60)+" into the walk"}
+ if(now-HUD.lastBub>450){HUD.lastBub=now;bubRefresh()}if(BUB.tMin>=tot){HUD.play=false;bubRefresh();return}requestAnimationFrame(hudTick)}
+function hudSet(on){hudBuild();HUD.on=on;HUD.play=false;HUD.map=false;document.querySelector(".atlas")?.classList.remove("hud-map");document.querySelector(".atlas")?.classList.toggle("hud-on",on);hudMapBtn();
+ if(!on){HUD.el.hidden=true;resize();const b=$("b-hud");if(b){b.setAttribute("aria-pressed","false");b.textContent="Open suit view"}return}
+ if(!BUB.on){BUB.on=true;const cb=$("b-on");if(cb)cb.checked=true}bubRefresh();
+ // bring mission control close to the astronaut so the detailed terrain is loaded for both views
+ const P=hudPose();if(P)flyTo(P.lat,P.lon,12/RM,50,CAM.heading?CAM.heading/D2R:0);
+ const b=$("b-hud");if(b){b.setAttribute("aria-pressed","true");b.textContent="Close suit view"}}
+(function(){const b=$("b-hud");if(b)b.addEventListener("click",()=>hudSet(!HUD.on))})();
+addEventListener("keydown",e=>{if(e.key==="Escape"&&HUD.on&&!e.defaultPrevented){e.preventDefault();e.stopImmediatePropagation();hudSet(false)}},true); // Esc closes the suit view first, not the planner
+// closing the planner closes the suit view
+new MutationObserver(()=>{if(HUD.on&&$("walk").hidden)hudSet(false)}).observe($("walk"),{attributes:true,attributeFilter:["hidden"]});
+window._hud={state:HUD,set:hudSet,pose:()=>hudPose()};
 window._atlasAPI={ti:(la,lo)=>gridAt(TI,la,lo),dci:(la,lo)=>gridAt(DCI,la,lo),gridsReady:()=>gridsReady,marsTime,ltst,sunElev,dayLen,rems:()=>REMS,era:d=>ERA(d),
  nearMinerals:(la,lo,km)=>MIN.length?nearMinerals(la,lo,km):null,minName:k=>MINNAME[k]||k,ovInfo:o=>OVINFO[o]||null,panels:PANELS,
  analyze:(safe,rm)=>analyze(safe,rm),range:()=>rangeR(),routeName:k=>RNAME[k],W,geo:c=>{if(!GEO)return null;const j=GEO.codes.indexOf(c);return j<0?null:{interp:GEO.interp?GEO.interp[j]:null,group:GEO.group?GEO.group[j]:null}},wpName:(p,k)=>wpName(p,k),openWalk:()=>{if($("walk").hidden)$("btn-walk").click()}};
