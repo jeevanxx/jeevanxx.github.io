@@ -1,4 +1,4 @@
-"""Insert (or refresh) the UX-fixes block at the end of martian-guide/index.html. Usage: python3 apply_fixes.py index.html"""
+"""Insert (or refresh) the UX-fixes block in the source page. Usage: python3 design/apply_fixes.py design/index-base.html, then rebuild index.html with design/editorial.py"""
 import re, sys, os
 p = sys.argv[1]; d = os.path.dirname(os.path.abspath(__file__))
 s = open(p, encoding="utf-8").read()

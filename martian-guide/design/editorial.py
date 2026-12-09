@@ -1,5 +1,6 @@
 """Editorial redesign (point 8): obsidian surfaces, amber for actions, cyan for data, crimson only for emergencies.
-Usage: python3 design/editorial.py index.html preview-editorial.html
+Usage (from martian-guide/): python3 design/editorial.py design/index-base.html index.html
+index-base.html is the source page (edit that one, never index.html); apply_fixes.py also targets index-base.html.
 Only changes looks. Every feature, id, wording and data file stays the same.
 1. swaps the old palette inside <style> blocks (JS colours for map drawings are left alone)
 2. adds editorial.css + editorial.js as the final layer"""
