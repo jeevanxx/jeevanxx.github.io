@@ -450,7 +450,7 @@ h2{font-size:23px}
   <div id="m-prof" hidden>
     <h3>Elevation along the path</h3>
     <svg id="m-chart" viewBox="0 0 320 150" role="img" aria-label="Elevation profile along the measured path. Point at it to see each spot on the globe."></svg>
-    <p class="axis">Distance (km) · Elevation (m)</p>
+    <p class="axis">Distance (km), Elevation (m)</p>
     <dl id="m-stats" class="facts three"></dl>
   </div>
   <p class="note">Distances follow the shortest path over the surface. Heights use the real terrain, not the exaggerated view.</p>
@@ -465,7 +465,7 @@ h2{font-size:23px}
   <button aria-label="Point north"><svg id="compass" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l3.2 7.5H6.8z" fill="#ff9466"/><path d="M10 17.5l3.2-7.5H6.8z" fill="currentColor" opacity=".55"/></svg></button>
   <button id="spin" aria-pressed="true" aria-label="Auto spin"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 3.5v3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
-<div id="hint" class="hint chrome" role="complementary" aria-label="How to move the globe">Drag to move · Right-drag or Shift-drag to tilt and turn · Scroll to zoom · Click a place</div>
+<div id="hint" class="hint chrome" role="complementary" aria-label="How to move the globe">Drag to move. Right-drag or Shift-drag to tilt and turn. Scroll to zoom. Click a place.</div>
 
 
 <aside id="cmp" class="panel right cmpw" hidden aria-label="Compare places">
@@ -802,7 +802,7 @@ function pickAt(cx,cy){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(
 let rad=radiusAt(CAM.lat,CAM.lon),hitP=null;for(let it=0;it<8;it++){const b=o.dot(d),c=o.dot(o)-rad*rad,disc=b*b-c;if(disc<0)return hitP?latLonOf(hitP):null;const t=-b-Math.sqrt(disc);if(t<0)return null;hitP=o.clone().add(d.clone().multiplyScalar(t));const ll=latLonOf(hitP);rad=radiusAt(ll.lat,ll.lon)}return latLonOf(hitP)}
 let hoverEv=null;
 cv.addEventListener("pointerleave",()=>{hoverEv=null;$("st-cursor").textContent=matchMedia("(pointer: coarse)").matches?"Tap Mars to read coordinates":"Point at Mars to read coordinates"});
-function updateHover(){if(!hoverEv)return;const ll=pickAt(hoverEv.clientX,hoverEv.clientY);hoverEv=null;$("st-cursor").textContent=ll?`${fmtPt(ll.lat,ll.lon)} · ${fmtElev(elev(ll.lat,ll.lon))}`:"Off the planet"}
+function updateHover(){if(!hoverEv)return;const ll=pickAt(hoverEv.clientX,hoverEv.clientY);hoverEv=null;$("st-cursor").textContent=ll?`${fmtPt(ll.lat,ll.lon)}, ${fmtElev(elev(ll.lat,ll.lon))}`:"Off the planet"}
 
 // ---------- features, search and info card
 function featureAt(lat,lon){let best=null;for(const ft of FEAT){if(ft.area&&ft.d>2500)continue;const d=dist(lat,lon,ft.lat,ft.lon);if(d<ft.d*.5&&(!best||ft.d<best.d))best=ft}return best}
@@ -815,9 +815,9 @@ const TYPE_WORD={Crater:"Crater",Mons:"Mountain",Vallis:"Valley",Fossa:"Trough",
 function showInfo(lat,lon,ft,site){if(measuring)return;picked={lat,lon,ice:null};ring.visible=true;orient(ring,lat,lon,.0003);
 const i=cellOf(lat,lon),explicitF=ft;ft=ft||featureAt(lat,lon);site=site||(explicitF?null:SITES.find(s=>dist(lat,lon,s[1],s[2])<40));
 $("i-title").textContent=site?`${site[0]} landing site`:ft?(ft.type==="Crater"?`${ft.name} crater`:ft.name):(nearName(lat,lon)||"Unnamed area");
-$("i-sub").textContent=site?`${site[4]}, landed ${site[3]}`:ft?`${TYPE_WORD[ft.type]||ft.type} · ${fmtKm(ft.d)} across`:"";
+$("i-sub").textContent=site?`${site[4]}, landed ${site[3]}`:ft?`${TYPE_WORD[ft.type]||ft.type}, ${fmtKm(ft.d)} across`:"";
 $("i-origin").hidden=!ft||!!site;$("i-origin").textContent=ft?"Name origin: "+ft.origin:"";
-const h=hotAt(lat,lon);$("i-hot").hidden=!h;if(h)$("i-hot").textContent=`Sharp close-up area · about ${h.mpp} m per pixel`;
+const h=hotAt(lat,lon);$("i-hot").hidden=!h;if(h)$("i-hot").textContent=`Sharp close-up area, about ${h.mpp} m per pixel`;
 $("i-coord").textContent=fmtPt(lat,lon);$("i-elev").textContent=fmtElev(elev(lat,lon));
 const mname=document.querySelector(".mission button[aria-pressed=true]");$("i-mission").textContent=mname?mname.textContent:"Custom weights";
 if(score[i]<0){$("i-score").textContent="—";$("i-bars").innerHTML="";$("i-note").textContent=KEYS.some(k=>weights[k]>0)?"No ice data for this place, so it has no survival score.":"Every survival factor is set to zero, so there is no score. Raise at least one in the survival panel."}
@@ -834,8 +834,8 @@ sugg.hidden=false;q.setAttribute("aria-expanded","true");q.setAttribute("aria-ac
 function choose(i){const r=results[i];if(!r)return;q.value=r.label;r.go();q.blur()}
 function suggest(){const s=q.value.trim().toLowerCase();if(!s){results=HOT.map(h=>({label:h.name,sub:"Sharp close-up",go:()=>goHot(h)}));active=-1;renderSugg();return}
 const hs=HOT.filter(h=>h.name.toLowerCase().includes(s)).map(h=>({label:h.name,sub:"Sharp close-up",go:()=>goHot(h),rank:-1}));
-const st=SITES.filter(x=>x[0].toLowerCase().includes(s)).map(x=>({label:x[0],sub:`Landing site · ${x[3]}`,go:()=>goSite(x),rank:x[0].toLowerCase().startsWith(s)?0:2}));
-const fe=[];for(const ft of FEAT){const nm=ft.name.toLowerCase();if(nm.includes(s))fe.push({label:ft.type==="Crater"?ft.name+" crater":ft.name,sub:`${TYPE_WORD[ft.type]||ft.type} · ${fmtKm(ft.d)}`,go:()=>goFeature(ft),rank:(nm.startsWith(s)?0:1)+(nm===s?-1:0),d:ft.d})}
+const st=SITES.filter(x=>x[0].toLowerCase().includes(s)).map(x=>({label:x[0],sub:`Landing site, ${x[3]}`,go:()=>goSite(x),rank:x[0].toLowerCase().startsWith(s)?0:2}));
+const fe=[];for(const ft of FEAT){const nm=ft.name.toLowerCase();if(nm.includes(s))fe.push({label:ft.type==="Crater"?ft.name+" crater":ft.name,sub:`${TYPE_WORD[ft.type]||ft.type}, ${fmtKm(ft.d)}`,go:()=>goFeature(ft),rank:(nm.startsWith(s)?0:1)+(nm===s?-1:0),d:ft.d})}
 results=hs.concat(st,fe).sort((a,b)=>a.rank-b.rank||(b.d||1e5)-(a.d||1e5)).slice(0,8);active=results.length?0:-1;renderSugg()}
 q.addEventListener("input",suggest);q.addEventListener("focus",suggest);
 q.addEventListener("keydown",e=>{if(sugg.hidden)return;if(e.key==="ArrowDown"){active=Math.min(results.length-1,active+1);renderSugg();e.preventDefault()}else if(e.key==="ArrowUp"){active=Math.max(0,active-1);renderSugg();e.preventDefault()}else if(e.key==="Enter"){choose(Math.max(0,active));e.preventDefault()}else if(e.key==="Escape")closeSearch()});
@@ -857,7 +857,7 @@ const pts=prof.map(p=>xs(p.km).toFixed(1)+","+ys(p.m).toFixed(1)).join(" ");
 o+=`<polygon class="area" points="${l},${t+ph} ${pts} ${W-r},${t+ph}"/><polyline class="line" points="${pts}"/><line id="m-cur" class="cur" x1="0" x2="0" y1="${t}" y2="${t+ph}" visibility="hidden"/><text x="${W-r}" y="${t+9}" text-anchor="end" id="m-curt" class="curt"></text>`;
 $("m-chart").innerHTML=o;$("m-chart")._s={l,pw,total,xs}}
 $("m-chart").addEventListener("pointermove",e=>{const s=$("m-chart")._s;if(!s||!prof.length)return;const r=$("m-chart").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*320,km=cl((x-s.l)/s.pw,0,1)*s.total;
-const p=prof.reduce((a,b)=>Math.abs(b.km-km)<Math.abs(a.km-km)?b:a);$("m-cur").setAttribute("x1",s.xs(p.km));$("m-cur").setAttribute("x2",s.xs(p.km));$("m-cur").setAttribute("visibility","visible");$("m-curt").textContent=`${fmtKm(p.km)} · ${fmtElev(p.m)}`;probe.visible=true;probe.position.copy(posOf(p.lat,p.lon,.0002))});
+const p=prof.reduce((a,b)=>Math.abs(b.km-km)<Math.abs(a.km-km)?b:a);$("m-cur").setAttribute("x1",s.xs(p.km));$("m-cur").setAttribute("x2",s.xs(p.km));$("m-cur").setAttribute("visibility","visible");$("m-curt").textContent=`${fmtKm(p.km)}, ${fmtElev(p.m)}`;probe.visible=true;probe.position.copy(posOf(p.lat,p.lon,.0002))});
 $("m-chart").addEventListener("pointerleave",()=>{probe.visible=false;const c=$("m-cur");if(c)c.setAttribute("visibility","hidden");if($("m-curt"))$("m-curt").textContent=""});
 function setMeasure(on){measuring=on;$("btn-measure").setAttribute("aria-pressed",on);$("measure").hidden=!on;probe.visible=false;if(on){$("info").hidden=true;ring.visible=false;picked=null;drawIce();measurePts=[];renderMeasure()}else{measurePts=[];drawMeasure()}}
 $("btn-measure").onclick=()=>setMeasure(!measuring);$("m-clear").onclick=()=>{measurePts=[];drawMeasure();renderMeasure()};$("m-undo").onclick=()=>{measurePts.pop();drawMeasure();renderMeasure()};$("m-done").onclick=()=>setMeasure(false);
@@ -881,7 +881,7 @@ $("s-close").onclick=()=>openPanel("surv",false);
 $("btn-layers").onclick=()=>openPanel("layers",$("layers").hidden);$("l-close").onclick=()=>openPanel("layers",false);
 $("btn-places").onclick=()=>openPanel("places",$("places").hidden);$("p-close").onclick=()=>openPanel("places",false);
 $("i-surv").onclick=()=>{openPanel("surv",true);if(overlay==="none")setOverlay("score")};
-$("p-list").innerHTML=HOT.map((h,k)=>`<li><button data-k="${k}"><strong>${h.name}</strong><span>${h.about}</span><small>CTX imagery about ${h.mpp} m per pixel · 200 m terrain</small></button></li>`).join("");
+$("p-list").innerHTML=HOT.map((h,k)=>`<li><button data-k="${k}"><strong>${h.name}</strong><span>${h.about}</span><small>CTX imagery about ${h.mpp} m per pixel, 200 m terrain</small></button></li>`).join("");
 $("p-list").querySelectorAll("button").forEach(b=>b.onclick=()=>goHot(HOT[+b.dataset.k]));
 
 // ---------- layers and view buttons
@@ -989,13 +989,13 @@ function strongest2(i){return[...KEYS].sort((a,b)=>f[b][i]-f[a][i]).slice(0,2).m
 const TOUR=[
 {k:"The question",t:"Where could humans survive on Mars?",run(){closeAll();$("info").hidden=true;ring.visible=false;picked=null;drawIce();setLayer("viking");setOverlay("none");setMission("base");flyTo(12,-70,2.15,0,0)},
  p:()=>`Mars has no perfect home. Martian Guide combines <b>NASA elevation data</b>, a <b>NASA-funded ice survey</b> and a sunlight model into one score, so a mission team can see the tradeoffs before choosing a site.`},
-{k:"Factor 1 · Water",t:"Ice is life support",run(){closeAll();$("info").hidden=true;ring.visible=false;setOverlay("water");flyTo(42,40,2.0,0,0)},
+{k:"Factor 1: Water",t:"Ice is life support",run(){closeAll();$("info").hidden=true;ring.visible=false;setOverlay("water");flyTo(42,40,2.0,0,0)},
  p:()=>`Buried ice can become drinking water, oxygen and rocket fuel. In the SWIM survey, strong ice signals sit <b>poleward of about 35°</b>, with almost none near the equator. SWIM covers 60°N to 60°S; beyond that, Mars Odyssey's neutron spectrometer shows ice-rich ground all the way to the poles.`},
-{k:"Factor 2 · Power",t:"Sunlight pulls the other way",run(){setOverlay("sun");flyTo(5,-40,2.15,0,0)},
+{k:"Factor 2: Power",t:"Sunlight pulls the other way",run(){setOverlay("sun");flyTo(5,-40,2.15,0,0)},
  p:()=>`Solar panels get the most light <b>near the equator</b>, which is exactly where the ice is weakest. That tension is the heart of the problem, and no single map layer can solve it.`},
 {k:"The model",t:"One survival score",run(){setOverlay("score");setMission("base");const b=topList[0];flyTo(b.lat,b.lon,.9);showInfo(b.lat,b.lon)},
  p:()=>{const b=topList[0],i=b.i,s2=strongest2(i);return`For a <b>first base</b>, the top spot is <b>${placeName(b.lat,b.lon)}</b> at ${fmtPt(b.lat,b.lon)}, scoring <b>${Math.round(score[i])}/100</b>. Its strengths are ${s2[0]} and ${s2[1]}. What holds it back most: ${NAMES[limiting(i)].toLowerCase()}.`}},
-{k:"Close-up · Real terrain",t:"Deuteronilus Mensae",run(){const h=HOT.find(x=>x.id==="deuteronilus");goHot(h)},
+{k:"Close-up: Real terrain",t:"Deuteronilus Mensae",run(){const h=HOT.find(x=>x.id==="deuteronilus");goHot(h)},
  p:()=>{const h=HOT.find(x=>x.id==="deuteronilus"),i=cellOf(h.view[0],h.view[1]);return`Flat-topped mesas wrapped in debris-covered glaciers. Radar shows they are <b>mostly buried water ice</b>. Among the steep mesas the first-base score drops to <b>${Math.round(score[i])}/100</b>, held back by ${NAMES[limiting(i)].toLowerCase()}. The same spot suits <b>${MISSIONS[MKEYS.reduce((a,m)=>scoreWith(i,MISSIONS[m].w)>scoreWith(i,MISSIONS[a].w)?m:a,"base")].label.toLowerCase()}</b> better. Sharp MRO CTX imagery on 200 m terrain.`}},
 {k:"Insight",t:"A good landing site isn't a good home",run(){const s=SITES.find(x=>x[0]==="Viking 2");setOverlay("score");flyTo(s[1],s[2],.5,0,0);showInfo(s[1],s[2],null,s)},
  p:()=>{const s=SITES.find(x=>x[0]==="Viking 2"),i=cellOf(s[1],s[2]);return`Viking 2 landed safely in 1976, but it scores <b>${Math.round(score[i])}/100</b> for a first base, behind the top pick's <b>${Math.round(score[topList[0].i])}</b>. What holds it back most: <b>${NAMES[limiting(i)].toLowerCase()}</b>. Landing safely and living well are different questions.`}},
@@ -1045,8 +1045,8 @@ const OVINFO={none:null,
  score:{lab:"Survival score",lo:"Low",hi:"High",note:"Survival model built from the layers below.",src:"Model: MOLA + SWIM + Mars Odyssey neutrons + sunlight"},
  water:{lab:"Ice signal",lo:"None",hi:"Strong",note:"Between 60°N and 60°S: how consistently radar, neutron, thermal and imaging data point to buried ice (SWIM). Beyond 60°: hydrogen measured by Mars Odyssey's neutron spectrometer, much coarser (about 300 km), scaled to match SWIM where both overlap.",src:"SWIM project; Mars Odyssey Neutron Spectrometer (NASA PDS)"},
  sun:{lab:"Sunlight",lo:"Less",hi:"More",note:"Yearly average sunlight by latitude.",src:"Orbital geometry model"},
- ti:{lab:"Ground firmness",lo:"Dust, soft",hi:"Rock, firm",note:"Thermal inertia: how well the ground holds heat overnight. Low values mean loose dust or fine sand (soft footing). High values mean rock, crust or cemented ground.",src:"Mars Global Surveyor TES · Putzig et al. 2005"},
- dust:{lab:"Dust cover",lo:"Clean",hi:"Dusty",note:"Dust cover index: thick dust hides the rock underneath from spectrometers and coats suits and equipment.",src:"Mars Global Surveyor TES · Ruff & Christensen 2002"},
+ ti:{lab:"Ground firmness",lo:"Dust, soft",hi:"Rock, firm",note:"Thermal inertia: how well the ground holds heat overnight. Low values mean loose dust or fine sand (soft footing). High values mean rock, crust or cemented ground.",src:"Mars Global Surveyor TES, Putzig et al. 2005"},
+ dust:{lab:"Dust cover",lo:"Clean",hi:"Dusty",note:"Dust cover index: thick dust hides the rock underneath from spectrometers and coats suits and equipment.",src:"Mars Global Surveyor TES, Ruff & Christensen 2002"},
  slope:{lab:"Steepness",lo:"Flat",hi:"Rough",note:"Slope and roughness from laser altimetry at about 7 km scale. Close-ups use 200 m terrain on the route itself.",src:"Mars Global Surveyor MOLA"}};
 // richer legend for every overlay
 const baseSetOverlay=setOverlay;
@@ -1234,7 +1234,7 @@ function renderWalk(){setTimeout(()=>window._tourRefresh&&window._tourRefresh(),
  $("w-undo").disabled=!P.length;$("w-clear").disabled=!P.length;$("w-export").disabled=!R;
  $("w-list").innerHTML=P.map((p,k)=>{const s=R&&R.S.find(x=>x.wp===k&&!(k===0&&x.km>0));const eta=s?R.sunH(s.t-(s.dwell||0)):W.start;
   const ob=p.stop?`<ul class="obj">${brief(p).map(x=>`<li><b>${x[0]}.</b> ${x[1]}</li>`).join("")}</ul>`:"";
-  return`<li class="wp ${p.stop?"stop":""}"><span class="pin ${k===0?"s":p.stop?"st":""}">${k===0?"S":p.stop?"★":k}</span><div><strong data-k="${k}">${wpName(p,k)}</strong><small>${k===0?"Leave":"Arrive"} ${hm(eta)} Mars time · ${fmtElev(elev(p.lat,p.lon))}${s&&k?` · ${fmtKm(s.km)} in`:""}</small>${p.note?`<p>${p.note}</p>`:""}${ob}</div>
+  return`<li class="wp ${p.stop?"stop":""}"><span class="pin ${k===0?"s":p.stop?"st":""}">${k===0?"S":p.stop?"★":k}</span><div><strong data-k="${k}">${wpName(p,k)}</strong><small>${k===0?"Leave":"Arrive"} ${hm(eta)} Mars time, ${fmtElev(elev(p.lat,p.lon))}${s&&k?`, ${fmtKm(s.km)} in`:""}</small>${p.note?`<p>${p.note}</p>`:""}${ob}</div>
   <div class="wpb">${k?`<button data-star="${k}" aria-pressed="${!!p.stop}" aria-label="${p.stop?"Make a plain waypoint":"Make a science stop"}">★</button>`:""}${p.stop?`<select data-dw="${k}" aria-label="Time at this stop">${[15,30,45,60,90,120].map(m=>`<option value="${m}" ${m===p.dwell?"selected":""}>${m} min</option>`).join("")}</select>`:""}<button data-del="${k}" aria-label="Remove this point">×</button></div></li>`}).join("");
  $("w-list").querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{const p=P[+b.dataset.star];p.stop=!p.stop;p.dwell=p.dwell||30;W.preset=null;markPreset();renderWalk()});
  $("w-list").querySelectorAll("[data-dw]").forEach(s=>s.onchange=()=>{P[+s.dataset.dw].dwell=+s.value;renderWalk()});
@@ -1248,8 +1248,8 @@ function renderWalk(){setTimeout(()=>window._tourRefresh&&window._tourRefresh(),
  const pk=R.pnr!=null?R.S[R.pnr]:null;
  const cmpTxt=D0?(D0.steepKm>.05||D0.maxSl>R.maxSl+1?`<br><span style="color:var(--dust)">${RNAME[W.rmode]} path vs a straight line: steepest ${R.maxSl.toFixed(0)}° instead of ${D0.maxSl.toFixed(0)}°, ${R.km>D0.km?"+"+fmtKm(R.km-D0.km)+" walking":"same distance"}, ${fmtH(Math.abs(R.need-D0.need))} ${R.need>D0.need?"longer":"shorter"}.</span>`:`<br><span style="color:var(--dust)">The straight line is already the safest way here.</span>`):"";
  const RN={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time"},tooLong=R.need>R.lim,resTxt=R.short.length?` Estimated ${(a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0])(R.short.map(q=>RN[q]))} would dip into the reserve before you get back.`:"";
- $("w-verdict").innerHTML=(over?`<p class="verdict bad"><b>${tooLong?"Too long for one EVA.":"Not enough supplies to get back safely."}</b> ${tooLong?`You'd need ${fmtH(R.need)}, but the suit allows ${fmtH(R.lim)} before the reserve.`:""}${resTxt} ${pk?`Turn back by <b>${fmtKm(pk.km)}</b> (about ${hm(R.sunH(pk.t))} Mars time, limited by ${RN[R.pnrBy]}), marked ↩ on the globe.`:""} ${W.mode==="foot"?"Try a rover, a closer stop, or a shorter route.":"Try a closer stop, or split it into two EVAs."}</p>`
-  :`<p class="verdict"><b>Doable in one EVA.</b> Back by ${hm(R.endH)} Mars time with ${fmtH(R.lim-R.need)} spare before the ${fmtH(W.res)} reserve. Return to base looks feasible: estimated ${Object.entries(R.left).map(([q,v])=>`${Math.round(v*100)}% ${RN[q]}`).join(", ")} left (simulated).</p>`).replace(/<\/p>$/,cmpTxt+"</p>");
+ $("w-verdict").innerHTML=(over?`<p class="verdict bad nogo"><b>${tooLong?"Too long for one EVA.":"Not enough supplies to get back safely."}</b> ${tooLong?`You'd need ${fmtH(R.need)}, but the suit allows ${fmtH(R.lim)} before the reserve.`:""}${resTxt} ${pk?`Turn back by <b>${fmtKm(pk.km)}</b> (about ${hm(R.sunH(pk.t))} Mars time, limited by ${RN[R.pnrBy]}), marked ↩ on the globe.`:""} ${W.mode==="foot"?"Try a rover, a closer stop, or a shorter route.":"Try a closer stop, or split it into two EVAs."}</p>`
+  :`<p class="verdict go"><b>Doable in one EVA.</b> Back by ${hm(R.endH)} Mars time with ${fmtH(R.lim-R.need)} spare before the ${fmtH(W.res)} reserve. Return to base looks feasible: estimated ${Object.entries(R.left).map(([q,v])=>`${Math.round(v*100)}% ${RN[q]}`).join(", ")} left (simulated).</p>`).replace(/<\/p>$/,cmpTxt+"</p>");
  {const ks=Object.keys(R.terr).map(Number).sort((a,b)=>a-b),coarse=ks.some(r=>r>=7400);
   $("w-verdict").insertAdjacentHTML("beforeend",`<p class="tbadge" title="Which elevation data this route was planned on">Terrain: ${ks.map(resLab).join(" + ")}</p>`+(R.polar?`<p class="note tcoarse">Near the pole the map's grid cells squeeze together, which creates fake steep slopes. Slope numbers on this route are unreliable.</p>`:"")+(coarse?`<p class="note tcoarse">${ks.length>1?"Part of this route uses":"This route uses"} coarse ${resLab(ks[ks.length-1])} terrain, so small slopes, boulders and cliffs don't show. Real slopes can be much steeper.</p>`:""))}
  // hazard flags
@@ -1280,7 +1280,7 @@ function drawChart(){const S=R.S,total=R.km,Wd=340,H=170,l=46,r=8,t=14,b=24,pw=W
  $("w-chart").innerHTML=o;$("w-chart")._s={l,pw,total,xs};$("w-prof").hidden=false}
 $("w-chart").addEventListener("pointermove",e=>{const s=$("w-chart")._s;if(!s||!R)return;const r=$("w-chart").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340,km=cl((x-s.l)/s.pw,0,1)*s.total;
  const p=R.S.reduce((a,b)=>Math.abs(b.km-km)<Math.abs(a.km-km)?b:a);$("w-cur").setAttribute("x1",s.xs(p.km));$("w-cur").setAttribute("x2",s.xs(p.km));$("w-cur").setAttribute("visibility","visible");
- $("w-curt").textContent=`${fmtKm(p.km)} · ${fmtElev(p.m)} · ${p.slope.toFixed(0)}° · ${hm(R.sunH(p.t))}`;probe.visible=true;probe.position.copy(posOf(p.lat,p.lon,.0003))});
+ $("w-curt").textContent=`${fmtKm(p.km)}, ${fmtElev(p.m)}, ${p.slope.toFixed(0)}°, ${hm(R.sunH(p.t))}`;probe.visible=true;probe.position.copy(posOf(p.lat,p.lon,.0003))});
 $("w-chart").addEventListener("pointerleave",()=>{probe.visible=false;const c=$("w-cur");if(c)c.setAttribute("visibility","hidden");if($("w-curt"))$("w-curt").textContent=""});
 
 // ---------- interaction
@@ -1330,14 +1330,14 @@ $("w-export").onclick=async()=>{if(!R)return;try{await navigator.clipboard.write
 const REMS=[{"terrestrial_date":"2026-08-25","sol":"4995","ls":"341","min_temp":"-71","max_temp":"-5","pressure":"777","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:51","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-24","sol":"4994","ls":"340","min_temp":"-70","max_temp":"-7","pressure":"777","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:52","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-23","sol":"4993","ls":"340","min_temp":"-70","max_temp":"-6","pressure":"780","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:52","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-22","sol":"4992","ls":"339","min_temp":"-69","max_temp":"-6","pressure":"780","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:52","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-21","sol":"4991","ls":"339","min_temp":"-69","max_temp":"-11","pressure":"779","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:52","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-20","sol":"4990","ls":"338","min_temp":"-72","max_temp":"-8","pressure":"779","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:52","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-19","sol":"4989","ls":"337","min_temp":"-72","max_temp":"-6","pressure":"778","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-18","sol":"4988","ls":"337","min_temp":"-70","max_temp":"-10","pressure":"780","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-17","sol":"4987","ls":"336","min_temp":"-70","max_temp":"-9","pressure":"781","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-16","sol":"4986","ls":"336","min_temp":"-71","max_temp":"-9","pressure":"782","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-15","sol":"4985","ls":"335","min_temp":"-70","max_temp":"-6","pressure":"781","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-14","sol":"4984","ls":"335","min_temp":"-71","max_temp":"-6","pressure":"780","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:53","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-13","sol":"4983","ls":"334","min_temp":"-70","max_temp":"-4","pressure":"782","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-12","sol":"4982","ls":"334","min_temp":"-69","max_temp":"-6","pressure":"780","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-11","sol":"4981","ls":"333","min_temp":"-69","max_temp":"-8","pressure":"783","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-09","sol":"4980","ls":"332","min_temp":"-78","max_temp":"-7","pressure":"781","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-08","sol":"4979","ls":"332","min_temp":"-71","max_temp":"-7","pressure":"785","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-07","sol":"4978","ls":"331","min_temp":"-72","max_temp":"-7","pressure":"781","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-06","sol":"4977","ls":"331","min_temp":"-70","max_temp":"-4","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-05","sol":"4976","ls":"330","min_temp":"-72","max_temp":"-5","pressure":"781","atmo_opacity":"Sunny","sunrise":"06:47","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-04","sol":"4975","ls":"330","min_temp":"-71","max_temp":"-6","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:54","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-03","sol":"4974","ls":"329","min_temp":"-72","max_temp":"-8","pressure":"783","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-02","sol":"4973","ls":"328","min_temp":"-69","max_temp":"-3","pressure":"784","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-08-01","sol":"4972","ls":"328","min_temp":"-69","max_temp":"-6","pressure":"784","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-31","sol":"4971","ls":"327","min_temp":"-70","max_temp":"-4","pressure":"782","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-30","sol":"4970","ls":"327","min_temp":"-72","max_temp":"-5","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-29","sol":"4969","ls":"326","min_temp":"-71","max_temp":"-4","pressure":"783","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-28","sol":"4968","ls":"326","min_temp":"-70","max_temp":"-3","pressure":"791","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-27","sol":"4967","ls":"325","min_temp":"-72","max_temp":"-3","pressure":"784","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-26","sol":"4966","ls":"325","min_temp":"-71","max_temp":"-3","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-25","sol":"4965","ls":"324","min_temp":"-71","max_temp":"0","pressure":"785","atmo_opacity":"Sunny","sunrise":"06:46","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-24","sol":"4964","ls":"323","min_temp":"-70","max_temp":"-3","pressure":"784","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-23","sol":"4963","ls":"323","min_temp":"-70","max_temp":"-2","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-22","sol":"4962","ls":"322","min_temp":"-74","max_temp":"-7","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-21","sol":"4961","ls":"322","min_temp":"-72","max_temp":"-10","pressure":"793","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-20","sol":"4960","ls":"321","min_temp":"-72","max_temp":"-9","pressure":"786","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-19","sol":"4959","ls":"320","min_temp":"-72","max_temp":"-7","pressure":"788","atmo_opacity":"Sunny","sunrise":"06:45","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-18","sol":"4958","ls":"320","min_temp":"-72","max_temp":"-12","pressure":"787","atmo_opacity":"Sunny","sunrise":"06:44","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-17","sol":"4957","ls":"319","min_temp":"-71","max_temp":"-16","pressure":"792","atmo_opacity":"Sunny","sunrise":"06:44","sunset":"18:55","local_uv_irradiance_index":"Moderate"},{"terrestrial_date":"2026-07-16","sol":"4956","ls":"319","min_temp":"-66","max_temp":"-11","pressure":"782","atmo_opacity":"Sunny","sunrise":"06:44","sunset":"18:55","local_uv_irradiance_index":"Moderate"}];
 function condSite(){if(W.pts.length&&!$("walk").hidden)return{lat:W.pts[0].lat,lon:W.pts[0].lon,name:wpName(W.pts[0],0)};if(picked)return{lat:picked.lat,lon:picked.lon,name:$("i-title").textContent};return{lat:CAM.lat,lon:CAM.lon,name:"centre of view"}}
 function renderCond(){if($("cond").hidden)return;const now=Date.now(),mt=marsTime(now),s=condSite(),lt=ltst(mt,s.lon),el=sunElev(s.lat,mt.dec,lt),dl=dayLen(s.lat,mt.dec),z=elev(s.lat,s.lon),pr=636*Math.exp(-z/11000);
- $("k-where").textContent=`At ${s.name} · ${fmtPt(s.lat,s.lon)}`;
+ $("k-where").textContent=`At ${s.name}, ${fmtPt(s.lat,s.lon)}`;
  const r=REMS[0],dust=mt.Ls>=180;
  const tmin=REMS.map(x=>+x.min_temp).filter(isFinite),tmax=REMS.map(x=>+x.max_temp).filter(isFinite);
- $("k-body").innerHTML=`<div class="kbig"><b>${hm(lt)}</b><span>local solar time here · Sun ${el>0?`${el.toFixed(0)}° up`:"below the horizon"}</span></div>
+ $("k-body").innerHTML=`<div class="kbig"><b>${hm(lt)}</b><span>local solar time here, Sun ${el>0?`${el.toFixed(0)}° up`:"below the horizon"}</span></div>
  <dl class="kgrid"><div><dt>Sunrise</dt><dd>${dl<=0?"—":dl>=24?"Sun up all sol":hm(12-dl/2)}</dd></div><div><dt>Sunset</dt><dd>${dl<=0?"Polar night":dl>=24?"—":hm(12+dl/2)}</dd></div><div><dt>Daylight</dt><dd>${fmtH(dl*SOL_H/24)}</dd></div><div><dt>Air pressure here</dt><dd>~${n0(pr)} Pa</dd></div></dl>
  <div class="sec"><h3>Mars calendar now</h3><dl class="kgrid"><div><dt>Mars year</dt><dd>${mt.my}</dd></div><div><dt>Season (Ls)</dt><dd>${mt.Ls.toFixed(1)}°</dd></div><div><dt>Season</dt><dd style="font-family:var(--body)">${season(mt.Ls)}</dd></div><div><dt>Dust storms</dt><dd><span class="tag ${dust?"hot":"ok"}">${dust?"Storm season":"Quieter season"}</span></dd></div></dl>
  <p class="note">${dust?"Most big dust storms happen between Ls 180° and 360°, during southern spring and summer.":`Dust storm season starts around Ls 180°, about ${n0((180-mt.Ls)/360*687)} Earth days from now.`}</p></div>
- <div class="sec"><h3>Latest weather from Curiosity</h3><p class="srcmini">REMS station, Gale crater · sol ${r.sol} · ${new Date(r.terrestrial_date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</p>
+ <div class="sec"><h3>Latest weather from Curiosity</h3><p class="srcmini">REMS station, Gale crater, sol ${r.sol}, ${new Date(r.terrestrial_date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</p>
  <dl class="kgrid"><div><dt>Air temp</dt><dd>${r.min_temp}° to ${r.max_temp}°C</dd></div><div><dt>Pressure</dt><dd>${r.pressure} Pa</dd></div><div><dt>Sky</dt><dd style="font-family:var(--body)">${r.atmo_opacity}</dd></div><div><dt>UV</dt><dd style="font-family:var(--body)">${r.local_uv_irradiance_index}</dd></div></dl>
  <svg id="k-spark" viewBox="0 0 320 92" role="img" aria-label="Daily low and high air temperature at Gale for the ${REMS.length} reports before ${r.terrestrial_date}">${spark()}</svg>
  <p class="note">Why not live? Weather from Mars has to be downlinked through orbiters, processed and published, and NASA's public REMS feed is updated irregularly. This is its newest report when the page was built (checked 14 Nov 2026). A real crew would read their own weather station. Curiosity's landing site sits about ${(Math.abs(elev(-4.59,137.44))/1000).toFixed(1)} km below the datum, so Gale's air is thicker than most places.</p></div>
@@ -1347,7 +1347,7 @@ function renderCond(){if($("cond").hidden)return;const now=Date.now(),mt=marsTim
 function spark(){const D=[...REMS].reverse(),n=D.length,Wd=320,H=92,l=30,r=6,t=8,b=16,pw=Wd-l-r,ph=H-t-b,lo=Math.min(...D.map(x=>+x.min_temp)),hi=Math.max(...D.map(x=>+x.max_temp)),y0=Math.floor(lo/20)*20,y1=Math.ceil(hi/20)*20,xs=i=>l+i/(n-1)*pw,ys=v=>t+(y1-v)/(y1-y0)*ph;
  let o="";for(let v=y0;v<=y1;v+=20)o+=`<line class="grid" x1="${l}" x2="${Wd-r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}"/><text x="${l-5}" y="${(ys(v)+3.5).toFixed(1)}" text-anchor="end">${v}°</text>`;
  const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${D.map((x,i)=>xs(i).toFixed(1)+","+ys(+x[k]).toFixed(1)).join(" ")}"/>`;
- o+=line("max_temp","#ffc078")+line("min_temp","#56e0cf");o+=`<text x="${l}" y="${H-3}">sol ${D[0].sol}</text><text x="${Wd-r}" y="${H-3}" text-anchor="end">sol ${D[n-1].sol} · daily high and low</text>`;return o}
+ o+=line("max_temp","#d9a76f")+line("min_temp","#7fa3cc");o+=`<text x="${l}" y="${H-3}">sol ${D[0].sol}</text><text x="${Wd-r}" y="${H-3}" text-anchor="end">sol ${D[n-1].sol}, daily high and low</text>`;return o}
 $("btn-cond").onclick=()=>{const on=$("cond").hidden;openPanel("cond",on);renderCond()};$("k-close").onclick=()=>openPanel("cond",false);
 setInterval(renderCond,30000);
 
@@ -1362,13 +1362,13 @@ closeAll=function(){for(const p of PANELS)openPanel(p,false);if(measuring)setMea
 // ---------- guided tour: Marswalk chapter
 const iDecide=TOUR.findIndex(s=>s.k==="Decide");
 TOUR.splice(iDecide+1,0,
-{k:"Marswalk · Plan",t:"A walk to Belva crater",run(){closeAll();setOverlay("none");loadPreset("jezero");openPanel("walk",true);$("w-assume").open=false},
+{k:"Marswalk: Plan",t:"A walk to Belva crater",run(){closeAll();setOverlay("none");loadPreset("jezero");openPanel("walk",true);$("w-assume").open=false},
  p:()=>`Martian Guide turns a route into an EVA plan. From Perseverance's landing site to the rim of Belva crater and back is <b>${fmtKm(R.km)}</b> on foot: about <b>${fmtH(R.need)}</b> of suit time with a 45 minute science stop, back by <b>${hm(R.endH)}</b> Mars time. The line is coloured by slope from 200 m terrain.`},
-{k:"Marswalk · Layers",t:"Stack the data under the route",run(){setOverlay("ti");const v=routeView();flyTo(v.lat-.01,v.lon,v.range*2.2,45,250)},
+{k:"Marswalk: Layers",t:"Stack the data under the route",run(){setOverlay("ti");const v=routeView();flyTo(v.lat-.01,v.lon,v.range*2.2,45,250)},
  p:()=>`Each science stop gets objectives from the data under it. This overlay is <b>thermal inertia</b> from Mars Global Surveyor: soft dust shows dark purple, firm rock bright. Ice from the SWIM survey, dust cover from TES, terrain from MOLA and HRSC, and imagery from MRO CTX and Mars Odyssey THEMIS all feed the same plan.`},
-{k:"Marswalk · Safety",t:"Know when to turn back",run(){setOverlay("none");loadPreset("gale");this._r={km:R.km,need:R.need};W.mode="foot";markMode();renderWalk()},
+{k:"Marswalk: Safety",t:"Know when to turn back",run(){setOverlay("none");loadPreset("gale");this._r={km:R.km,need:R.need};W.mode="foot";markMode();renderWalk()},
  p(){const pk=R.pnr!=null?R.S[R.pnr]:null,r=this._r||{km:R.km,need:R.need};return`From Curiosity's landing site to Gediz Vallis, where it found pure sulfur in 2024, is <b>${fmtKm(r.km)}</b> there and back. With a rover that takes about <b>${fmtH(r.need)}</b>. On foot it would take <b>${fmtH(R.need)}</b>, far beyond an ${W.suit} hour suit${pk?`, so the planner marks a <b>turn-back point at ${fmtKm(pk.km)}</b> on the globe`:""}. Switch between <b>On foot</b> and <b>With a rover</b> to compare.`}},
-{k:"Marswalk · Conditions",t:"Check the sky before you step out",run(){openPanel("cond",true);renderCond()},
+{k:"Marswalk: Conditions",t:"Check the sky before you step out",run(){openPanel("cond",true);renderCond()},
  p:()=>{const mt=marsTime(Date.now());return`It's <b>Mars Year ${mt.my}, Ls ${mt.Ls.toFixed(0)}°</b> (${season(mt.Ls).toLowerCase()}). The conditions panel shows local solar time, sunrise and sunset for the route, Curiosity's latest REMS weather report and the radiation dose for the EVA. Pick a walk date in the planner to see a different season.`}});
 // tour steps that move the camera should not leave the walk pins floating
 // ===== Jezero detail: CTX 20 m terrain, HiRISE imagery, Perseverance's real drives, water-formed minerals =====
@@ -1443,7 +1443,7 @@ function geoAt(lat,lon){if(!GEO||!GEOI)return null;{const ex=window.geoExactCach
 const ERA=d=>{const N=/Noachian/.test(d),Hs=/Hesperian/.test(d),Am=/Amazonian/.test(d);return N&&Hs?"It spans the Noachian–Hesperian transition, around 3.7 billion years ago, when Mars was losing its surface water":Am&&Hs?"It spans the Hesperian and Amazonian periods (roughly the last 3.7 billion years)":N?"Noachian rocks are the oldest on Mars (roughly 4.1 to 3.7 billion years old), from when water was most active":Hs?"Hesperian units date from roughly 3.7 to 3 billion years ago, when Mars was drying out":Am?"Amazonian units are the youngest (roughly the last 3 billion years)":""};
 const prevSetOverlay=setOverlay;
 setOverlay=function(o){prevSetOverlay(o);SH.ov.value=o==="geo"?geoTex:ovTex;const heat=$("legend").querySelector(".heat"),sc=$("legend").querySelector(".scale-w");
- if(o==="geo"){$("legend").hidden=false;heat.style.display="none";sc.style.display="none";$("leg-note").textContent="44 rock units, mapped by age and origin. Click any place, or add a science stop, to see its unit.";$("leg-src").textContent="Data: USGS–NASA Planetary Geologic Mapping Program · Tanaka et al. 2014, SIM 3292"}
+ if(o==="geo"){$("legend").hidden=false;heat.style.display="none";sc.style.display="none";$("leg-note").textContent="44 rock units, mapped by age and origin. Click any place, or add a science stop, to see its unit.";$("leg-src").textContent="Data: USGS–NASA Planetary Geologic Mapping Program, Tanaka et al. 2014, SIM 3292"}
  else{heat.style.display="";sc.style.display=""}};
 document.querySelector('.ovgrid').insertAdjacentHTML("beforeend",`<button data-ov="geo" aria-pressed="false">Geology<small>USGS</small></button>`);
 document.querySelectorAll("[data-ov]").forEach(b=>b.onclick=()=>setOverlay(b.dataset.ov));
@@ -1470,13 +1470,13 @@ window._atlasAPI={ti:(la,lo)=>gridAt(TI,la,lo),dci:(la,lo)=>gridAt(DCI,la,lo),gr
 const TREK_BASE="https://trek.nasa.gov/tiles/Mars/EQ/",TREK_TILE=(L,z,r,c,ext)=>`${TREK_BASE}${L}/1.0.0/default/default028mm/${z}/${r}/${c}.${ext}`;
 // each entry verified against its WMTSCapabilities.xml (format, deepest zoom, coverage)
 const TREK=[
- {id:"ctx",name:"CTX global mosaic",sub:"MRO CTX · about 5 m",url:(z,r,c)=>`https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX1/MapServer/tile/${z}/${r}/${c}`,ts:512,z:12,credit:"NASA/JPL/MSSS/Caltech Murray Lab/Esri (beta01 mosaic, listed in Mars Trek)"},
- {id:"hrsc",name:"MOLA + HRSC colour relief",sub:"MGS MOLA + Mars Express HRSC · 200 m",L:"Mars_MOLA_blend200ppx_HRSC_ClrShade_clon0dd_200mpp_lzw",ext:"jpg",z:8,credit:"MOLA: NASA/GSFC · HRSC: ESA/DLR/FU Berlin · blend: USGS"},
- {id:"vik",name:"Viking colour mosaic",sub:"Viking Orbiters · 232 m",L:"Mars_Viking_MDIM21_ClrMosaic_global_232m",ext:"jpg",z:7,credit:"NASA Viking Orbiter imagery, MDIM 2.1 mosaic by USGS"},
- {id:"thd",name:"THEMIS infrared, day",sub:"Mars Odyssey THEMIS · 100 m",L:"THEMIS_DayIR_ControlledMosaics_100m_v2_oct2018",ext:"png",z:9,bbox:[-180,-65,180,65],credit:"NASA/JPL-Caltech/Arizona State University"},
- {id:"thn",name:"THEMIS infrared, night",sub:"Mars Odyssey THEMIS · 100 m",L:"THEMIS_NightIR_ControlledMosaics_100m_v2_oct2018",ext:"png",z:9,bbox:[-180,-65,180,65],credit:"NASA/JPL-Caltech/Arizona State University"},
- {id:"jhr",name:"HiRISE Jezero, 25 cm",sub:"MRO HiRISE · close-up only",L:"JEZ_hirise_soc_006_orthoMosaic_25cm_Eqc_latTs0_lon0_first_dd",ext:"png",z:17,bbox:[77.2229331,18.3067994,77.583964,18.669315],local:true,go:[18.44,77.45,.006,55,300],credit:"NASA/JPL-Caltech/University of Arizona"},
- {id:"ghr",name:"HiRISE Curiosity site",sub:"MRO HiRISE · close-up only",L:"curiosity_hirise_mosaic",ext:"png",z:16,bbox:[137.1224669,-4.9254743,137.7298129,-4.2489588],local:true,go:[-4.62,137.42,.008,55,200],credit:"NASA/JPL-Caltech/University of Arizona"}];
+ {id:"ctx",name:"CTX global mosaic",sub:"MRO CTX, about 5 m",url:(z,r,c)=>`https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX1/MapServer/tile/${z}/${r}/${c}`,ts:512,z:12,credit:"NASA/JPL/MSSS/Caltech Murray Lab/Esri (beta01 mosaic, listed in Mars Trek)"},
+ {id:"hrsc",name:"MOLA + HRSC colour relief",sub:"MGS MOLA + Mars Express HRSC, 200 m",L:"Mars_MOLA_blend200ppx_HRSC_ClrShade_clon0dd_200mpp_lzw",ext:"jpg",z:8,credit:"MOLA: NASA/GSFC, HRSC: ESA/DLR/FU Berlin, blend: USGS"},
+ {id:"vik",name:"Viking colour mosaic",sub:"Viking Orbiters, 232 m",L:"Mars_Viking_MDIM21_ClrMosaic_global_232m",ext:"jpg",z:7,credit:"NASA Viking Orbiter imagery, MDIM 2.1 mosaic by USGS"},
+ {id:"thd",name:"THEMIS infrared, day",sub:"Mars Odyssey THEMIS, 100 m",L:"THEMIS_DayIR_ControlledMosaics_100m_v2_oct2018",ext:"png",z:9,bbox:[-180,-65,180,65],credit:"NASA/JPL-Caltech/Arizona State University"},
+ {id:"thn",name:"THEMIS infrared, night",sub:"Mars Odyssey THEMIS, 100 m",L:"THEMIS_NightIR_ControlledMosaics_100m_v2_oct2018",ext:"png",z:9,bbox:[-180,-65,180,65],credit:"NASA/JPL-Caltech/Arizona State University"},
+ {id:"jhr",name:"HiRISE Jezero, 25 cm",sub:"MRO HiRISE, close-up only",L:"JEZ_hirise_soc_006_orthoMosaic_25cm_Eqc_latTs0_lon0_first_dd",ext:"png",z:17,bbox:[77.2229331,18.3067994,77.583964,18.669315],local:true,go:[18.44,77.45,.006,55,300],credit:"NASA/JPL-Caltech/University of Arizona"},
+ {id:"ghr",name:"HiRISE Curiosity site",sub:"MRO HiRISE, close-up only",L:"curiosity_hirise_mosaic",ext:"png",z:16,bbox:[137.1224669,-4.9254743,137.7298129,-4.2489588],local:true,go:[-4.62,137.42,.008,55,200],credit:"NASA/JPL-Caltech/University of Arizona"}];
 let T=null,errs=0,okTiles=0;const url=(t,z,r,c)=>t.url?t.url(z,r,c):TREK_TILE(t.L,z,r,c,t.ext),TS=t=>t.ts||256;
 const st={el:null};
 // global texture for far views: Trek zoom-2 tiles painted over the built-in Viking map
@@ -1571,7 +1571,7 @@ pMat.polygonOffset=true;pMat.polygonOffsetFactor=-6;pMat.polygonOffsetUnits=-6;
 const baseLOD2=updateLOD;updateLOD=function(){baseLOD2();if(layer==="trek"){pMat.uniforms.tint.value=0;patch.mesh.scale.setScalar(1);updatePatch()}else{patch.mesh.visible=false;autoPatch()}};
 const baseRT2=rebuildTerrain;rebuildTerrain=function(){baseRT2();rebuildPatch()};
 const baseSL=setLayer;setLayer=function(l){baseSL(l);if(l!=="trek"){T=null;patch.mesh.visible=false;document.querySelectorAll("[data-trek]").forEach(b=>b.setAttribute("aria-pressed","false"));stat()}
- else if(T)$("st-src").textContent=`Imagery: ${T.name} · ${T.credit} · via NASA Mars Trek`};
+ else if(T)$("st-src").textContent=`Imagery: ${T.name}, ${T.credit}, via NASA Mars Trek`};
 // panel UI
 const seg=document.querySelector('#layers .seg.three');
 seg.insertAdjacentHTML("afterend",`<h3>Live from NASA Mars Trek</h3><div class="trek">${TREK.map(t=>`<button data-trek="${t.id}" aria-pressed="false"><b>${t.name}</b><small>${t.sub}</small></button>`).join("")}</div><p class="srcmini" id="tk-stat"></p>`);
@@ -1601,13 +1601,13 @@ function unitsInView(){if(!ready())return[];const cnt=new Map(),ray=new THREE.Ra
  const rb=host.getBoundingClientRect();for(let j=1;j<9;j++)for(let i=1;i<13;i++){const ll=pickAt(rb.left+W*i/13,rb.top+H*j/9);if(!ll)continue;const g=geoAt(ll.lat,ll.lon);if(!g)continue;n++;cnt.set(g.code,(cnt.get(g.code)||0)+1)}
  return[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(([c,k])=>({code:c,share:k/n}))}
 function card(code){const i=G.codes.indexOf(code);if(i<0)return"";const era=eraOf(G.desc[i]);
- return`<div class="gcard"><div class="gh"><i style="background:${G.color[i]}"></i><div><b>${G.desc[i]}</b><small>${code} · ${G.group[i]} unit · ${era.join(" to ")||"age varies"}</small></div></div>
+ return`<div class="gcard"><div class="gh"><i style="background:${G.color[i]}"></i><div><b>${G.desc[i]}</b><small>${code}, ${G.group[i]} unit, ${era.join(" to ")||"age varies"}</small></div></div>
  <p><span class="gq">USGS interpretation:</span> “${G.interp[i]}.”</p></div>`}
 function renderLegend(){const box=$("geo-leg");if(!box||overlay!=="geo")return;if(!ready()){box.innerHTML=`<p class="note">Loading the geologic map…</p>`;return}
  const u=unitsInView().slice(0,8);
  box.innerHTML=`<div class="seg four geo-era">${["All",...ERAS].map(e=>`<button data-era="${e}" aria-pressed="${(e==="All"&&!focus)||(focus&&focus.era===e)}">${e}</button>`).join("")}</div>
  <p class="note" style="margin:2px 0 0">Units in view${focus&&focus.code?` (showing ${focus.code} only, click it again to show all)`:""}:</p>
- <ul class="glist">${u.map(x=>{const i=G.codes.indexOf(x.code);return`<li><button data-unit="${x.code}" aria-pressed="${!!(focus&&focus.code===x.code)}"><i style="background:${G.color[i]}"></i><span>${G.desc[i]}</span><em>${x.code} · ${Math.round(x.share*100)}%</em></button></li>`}).join("")||`<li class="note">Turn the globe to see units.</li>`}</ul>`;
+ <ul class="glist">${u.map(x=>{const i=G.codes.indexOf(x.code);return`<li><button data-unit="${x.code}" aria-pressed="${!!(focus&&focus.code===x.code)}"><i style="background:${G.color[i]}"></i><span>${G.desc[i]}</span><em>${x.code}, ${Math.round(x.share*100)}%</em></button></li>`}).join("")||`<li class="note">Turn the globe to see units.</li>`}</ul>`;
  box.querySelectorAll("[data-era]").forEach(b=>b.onclick=()=>{focus=b.dataset.era==="All"?null:{era:b.dataset.era};paint();renderLegend()});
  box.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{focus=focus&&focus.code===b.dataset.unit?null:{code:b.dataset.unit};paint();renderLegend()})}
 // legend lives under the overlay buttons
@@ -1661,7 +1661,7 @@ function stopReplay(){play=null;marker.visible=false;const b=$("rt-play");if(b)b
 (function tick(){requestAnimationFrame(tick);if(!play||!PATH)return;const u=Math.min(1,Math.max(0,(performance.now()-play.t0)/play.dur)),km=u*cumKm[cumKm.length-1];
  let i=1;while(i<cumKm.length-1&&cumKm[i]<km)i++;const f=(km-cumKm[i-1])/Math.max(1e-9,cumKm[i]-cumKm[i-1]),a=PATH[i-1],b=PATH[i],lat=a[1]+(b[1]-a[1])*f,lon=a[0]+(b[0]-a[0])*f;
  marker.position.copy(posOf(lat,lon,.00004));let near=WPS[0],d=1e9;WPS.forEach(w=>{const x=dist(lat,lon,w.lat,w.lon);if(x<d){d=x;near=w}});
- const s=$("rt-prog");if(s)s.textContent=`Replay: ${Math.round(u*100)}% of the drive${d<.4?` · at ${near.name}`:""}`;if(u>=1)setTimeout(stopReplay,1500)})();
+ const s=$("rt-prog");if(s)s.textContent=`Replay: ${Math.round(u*100)}% of the drive${d<.4?`, at ${near.name}`:""}`;if(u>=1)setTimeout(stopReplay,1500)})();
 function focusWp(k){const w=WPS[k];flyTo(w.lat,w.lon,.006,55,200);const el=document.querySelector(`#rt-wps details[data-k="${k}"]`);if(el){el.open=true;el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 function onRoutes(on){if(!on)stopReplay();renderRoutes()}
 // panel
@@ -1671,14 +1671,14 @@ document.querySelector(".atlas").insertAdjacentHTML("beforeend",`<aside id="rout
 $("rt-close").onclick=()=>openPanel("routes",false);
 function renderRoutes(){const box=$("rt-body");if(!box||$("routes").hidden)return;if(!PATH){box.innerHTML=`<p class="note">Loading Curiosity's path…</p>`;return}
  const len=cumKm[cumKm.length-1];
- box.innerHTML=`<div class="histbadge">Historical traverse · not live tracking</div>
+ box.innerHTML=`<div class="histbadge">Historical traverse, not live tracking</div>
  <h3>Curiosity, Gale crater</h3>
  <p class="note">The dashed amber line is the path Curiosity actually drove, from Bradbury Landing in 2012 to the Hematite Hotspot on Vera Rubin Ridge, around sol ${CUR_END_SOL} (2018). That's where NASA Mars Trek's dataset ends. Curiosity has driven much farther since.</p>
  <dl class="facts"><div><dt>Path length</dt><dd>${fmtKm(18.77)}</dd></div><div><dt>Named stops</dt><dd>${WPS.length}</dd></div></dl>
  <div class="row"><button id="rt-play" class="btn-primary">Replay the drive</button><button id="rt-show">Show on globe</button></div><p class="srcmini" id="rt-prog"></p>
  <div id="rt-wps">${WPS.map((w,k)=>`<details data-k="${k}"><summary><b>${k+1}. ${w.name}</b>${w.sols.length?`<small>sol ${w.sols.join(", ")}</small>`:""}</summary>${w.img?`<a href="${w.img}" target="_blank" rel="noopener"><img src="${w.img}" alt="${(w.cap||w.name).replace(/"/g,"&quot;")}" loading="lazy"></a>${w.cap?`<p class="srcmini">${w.cap}</p>`:""}`:""}<p>${w.text}</p><button data-go="${k}">Fly here</button></details>`).join("")}</div>
  <p class="srcmini">Path, waypoints and descriptions: NASA Mars Trek (JPL), curiosity_path and curiosity_waypoints. Path length (18.8 km) measured along Trek's full-resolution line; the globe draws a lighter version.</p>
- <div class="sec"><div class="histbadge prop">Proposed route, 2019 · image only</div>
+ <div class="sec"><div class="histbadge prop">Proposed route, 2019, image only</div>
  <a href="https://science.nasa.gov/resource/curiositys-proposed-path-up-mount-sharp/" target="_blank" rel="noopener"><img class="propimg" src="https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/detail_files/2/22472_PIA23179-combo-rev_main.gif" alt="NASA map of Curiosity's proposed path up Mount Sharp (2019)" loading="lazy"></a>
  <p class="note">NASA published this proposed route up lower Mount Sharp on 15 May 2019 (PIA23179). It's shown as NASA's own image because no map coordinates were released for it, so it isn't drawn on the globe. It was a plan, not a record of where Curiosity went.</p>
  <p class="srcmini">Credit: NASA/JPL-Caltech/ESA/University of Arizona/JHUAPL/MSSS/USGS Astrogeology Science Center</p></div>
@@ -1718,9 +1718,9 @@ function render(){const box=$("g-body");if(!box)return;const cams=new Map();S.im
  const big=i=>S.small||!i.w||i.w>=400,list=S.imgs.filter(i=>(S.cam==="all"||i.cam===S.cam)&&big(i)),nSmall=S.imgs.filter(i=>(S.cam==="all"||i.cam===S.cam)&&!big(i)).length,pages=Math.max(1,Math.ceil(list.length/PER)),pg=Math.min(S.page,pages-1),show=list.slice(pg*PER,pg*PER+PER);
  box.innerHTML=`<div class="g-ctl"><label class="g-sol"><span>Sol</span><button id="g-prev" aria-label="Previous sol">‹</button><input id="g-sol" type="number" min="0" value="${S.sol}" inputmode="numeric"><button id="g-next" aria-label="Next sol">›</button></label>
  <select id="g-cam" aria-label="Camera"><option value="all">All cameras (${S.imgs.length})</option>${[...cams.entries()].sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<option value="${c}" ${c===S.cam?"selected":""}>${camName(c)} (${n})</option>`).join("")}</select></div>
- <div class="g-quick"><button data-sol="770">Belva crater · sol 770</button><button data-sol="1">First sol on Mars</button><button id="g-latest">${S.latest!=null?`Latest · sol ${S.latest}`:"Latest sol"}</button></div>
+ <div class="g-quick"><button data-sol="770">Belva crater, sol 770</button><button data-sol="1">First sol on Mars</button><button id="g-latest">${S.latest!=null?`Latest, sol ${S.latest}`:"Latest sol"}</button></div>
  ${S.busy?`<p class="note">Loading sol ${S.sol} from NASA…</p>`:S.err?`<p class="warn">${S.err}</p>`:!list.length?`<p class="note">${nSmall?`Only small calibration frames on sol ${S.sol}${S.cam!=="all"?" for this camera":""}. <a href="#" id="g-showsmall">Show them</a>.`:`No raw images were released for sol ${S.sol}. Try another sol.`}</p>`:
- `<p class="srcmini">${list.length} image${list.length>1?"s":""} on sol ${S.sol}${S.cam!=="all"?` from ${camName(S.cam)}`:""} · page ${pg+1} of ${pages}</p>${nSmall||S.small?`<label class="check" style="font-size:12.5px"><input type="checkbox" id="g-small" ${S.small?"checked":""}> Show small calibration frames${S.small?"":` (${nSmall} hidden)`}</label>`:""}
+ `<p class="srcmini">${list.length} image${list.length>1?"s":""} on sol ${S.sol}${S.cam!=="all"?` from ${camName(S.cam)}`:""}, page ${pg+1} of ${pages}</p>${nSmall||S.small?`<label class="check" style="font-size:12.5px"><input type="checkbox" id="g-small" ${S.small?"checked":""}> Show small calibration frames${S.small?"":` (${nSmall} hidden)`}</label>`:""}
  <div class="g-grid">${show.map((i,k)=>`<button class="g-th" data-i="${pg*PER+k}" title="${i.title.replace(/"/g,"&quot;")}"><img src="${i.small}" alt="${camName(i.cam)}, sol ${i.sol}" loading="lazy"><span>${camName(i.cam)}</span></button>`).join("")}</div>
  <div class="row"><button id="g-pp" ${pg===0?"disabled":""}>Previous page</button><button id="g-np" ${pg>=pages-1?"disabled":""}>Next page</button></div>`}
  <p class="srcmini">Raw images are released as taken, before the science team processes or checks them. Images: NASA/JPL-Caltech (credit lines per image). Nothing is downloaded or stored by Martian Guide; thumbnails load from mars.nasa.gov as you scroll. <a href="https://mars.nasa.gov/mars2020/multimedia/raw-images/" target="_blank" rel="noopener">Official gallery</a></p>`;
@@ -1733,7 +1733,7 @@ function render(){const box=$("g-body");if(!box)return;const cams=new Map();S.im
 function lightbox(i){if(!i)return;const d=i.utc?new Date(i.utc+"Z"):null;
  $("lb-body").innerHTML=`<img src="${i.large}" alt="${i.title.replace(/"/g,"&quot;")}"><h3 style="margin:10px 0 4px">${i.title}</h3>
  <dl class="kgrid"><div><dt>Camera</dt><dd>${camName(i.cam)}</dd></div><div><dt>Sol</dt><dd>${i.sol}</dd></div><div><dt>Taken (UTC)</dt><dd>${d&&!isNaN(d)?d.toISOString().replace("T"," ").slice(0,16):"—"}</dd></div><div><dt>Local mean solar time</dt><dd>${i.lmst?i.lmst.slice(0,8):"—"}</dd></div></dl>
- <p class="note" style="margin-top:8px">${(i.caption||"").replace(/\n+/g," ")}</p><p class="srcmini">Credit: ${i.credit||"NASA/JPL-Caltech"} · image ID ${i.id}</p>
+ <p class="note" style="margin-top:8px">${(i.caption||"").replace(/\n+/g," ")}</p><p class="srcmini">Credit: ${i.credit||"NASA/JPL-Caltech"}, image ID ${i.id}</p>
  <div class="row"><a class="btnlink" href="${i.link}" target="_blank" rel="noopener">View on NASA</a>${i.full?`<a class="btnlink" href="${i.full}" target="_blank" rel="noopener">Full-resolution file</a>`:""}</div>`;$("lightbox").hidden=false;$("lb-close").focus()}
 $("lb-close").onclick=()=>$("lightbox").hidden=true;$("lightbox").onclick=e=>{if(e.target.id==="lightbox")$("lightbox").hidden=true};
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("lightbox").hidden)$("lightbox").hidden=true});
@@ -1776,7 +1776,7 @@ document.querySelector(".atlas").insertAdjacentHTML("beforeend",`<div id="about"
  <div id="ab-real"><h3>Real data, shown as published</h3><table class="abt">${REAL.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}<small>${r[2]}</small></td></tr>`).join("")}</table>
  <h3>Calculated or modelled (estimates)</h3><table class="abt">${MODEL.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table>
  <p class="note">Martian Guide is a concept prototype by Jeevan J Shine for NASA Space Apps 2026, built with AI assistance (Claude for code; Google Stitch for the interface design). Full source list: Layers → About this map and sources.</p></div>
- <div id="ab-earth" hidden><div class="histbadge prop">Earth only · not used on the Mars globe</div>
+ <div id="ab-earth" hidden><div class="histbadge prop">Earth only, not used on the Mars globe</div>
  <p>NASA Worldview shows near-real-time satellite imagery of <b>Earth</b> from NASA's Earth-observing missions. It is one of the resources listed for this challenge, but it has no Mars data, so Martian Guide doesn't mix any of it into the Mars map.</p>
  <p>What it offers this project is the idea behind the Layers panel: switch between data layers from different missions over the same place, and see where each one comes from.</p>
  <p><a class="btnlink" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener">Open NASA Worldview (Earth)</a></p>
@@ -2009,7 +2009,7 @@ function ansSOS(q,P){const s=q.toLowerCase(),W=A.W,hb=backHome(P),sun=sunLeft(P)
  else if(/injur|hurt/.test(s)){title="Someone is hurt";
   steps=["Call mission control and your crew first, with your position.",`Position: <b>${fmtPt(P.lat,P.lon)}</b>.`,home,light,"Don't carry or move someone over steep ground; the route above shows the steepest slope on the way back."]}
  else{title="Emergency";steps=["Stop, stay calm and tell your crew and mission control.",home,light]}
- const t=`<b>${title}</b> · ${where}:<ol class="sos">${steps.filter(Boolean).map(x=>`<li>${x}</li>`).join("")}</ol><span class="simtag">Training aid: built from your plan and map data, not real NASA procedures</span>`;
+ const t=`<b>${title}</b>, ${where}:<ol class="sos">${steps.filter(Boolean).map(x=>`<li>${x}</li>`).join("")}</ol><span class="simtag">Training aid: built from your plan and map data, not real NASA procedures</span>`;
  const acts=[];if(hb&&!hb.here)acts.push({l:"Show way home",f:()=>{flyTo(hb.base.lat,hb.base.lon,.05,40,0)}});if(!W.pts.length)acts.push({l:"Open Marswalk",f:A.openWalk});
  return{t,src:["Martian Guide route planner (simulated oxygen)","Mars clock (Mars24 method)","MGS TES dust map","Curiosity RAD (Hassler et al. 2014)"],acts}}
 // ---------- intent matching (keyword rules)
@@ -2047,7 +2047,7 @@ function answer0(q){const s=q.toLowerCase(),hits=RULES.filter(r=>r[1].test(s)).m
 let actSeq=0;const ACTS={};
 function add(who,html,src,acts){const d=document.createElement("div");d.className="amsg "+who;
  const ab=(acts||[]).map(a=>{const id="aa"+(++actSeq);ACTS[id]=a.f;return`<button type="button" data-act="${id}">${esc(a.l)}</button>`}).join("");
- d.innerHTML=`<div class="abody">${html}</div>${src&&src.length?`<div class="asrc">Source: ${src.map(esc).join(" · ")}</div>`:""}${ab?`<div class="aacts">${ab}</div>`:""}`;
+ d.innerHTML=`<div class="abody">${html}</div>${src&&src.length?`<div class="asrc">Source: ${src.map(esc).join(", ")}</div>`:""}${ab?`<div class="aacts">${ab}</div>`:""}`;
  $("a-log").appendChild(d);d.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const f=ACTS[b.dataset.act];if(f)f();setTimeout(renderCtx,400)});$("a-log").scrollTop=$("a-log").scrollHeight}
 function ask(q){q=q.trim();if(!q)return;add("me",esc(q));let r;try{r=answer(q)}catch(e){r={t:"Something went wrong reading the data for that question, so I won't answer it rather than guess. Try again after the map finishes loading.",src:[]};console.error(e)}
  add("bot",r.t,r.src,r.acts);renderCtx();renderChips()}
@@ -2109,7 +2109,7 @@ Rules:
  const used=[...new Set([...txt.matchAll(/\[F(\d+)\]/g)].map(m=>+m[1]))].filter(n=>F[n-1]);
  const html=esc(txt).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^\s*[-*] /gm,"• ").replace(/\n/g,"<br>");
  const facts=used.length?`<details class="aifacts"><summary>Facts used (${used.length})</summary>${used.map(n=>`<p><b>F${n}</b> ${esc(F[n-1].t)}${F[n-1].src?` <i>${esc(F[n-1].src)}</i>`:""}</p>`).join("")}</details>`:"";
- return{html:`<span class="lbl d">AI · ${esc(model)}</span> ${html}${facts}`,src:[...new Set(used.map(n=>F[n-1].src).filter(Boolean))]}}
+ return{html:`<span class="lbl d">AI, ${esc(model)}</span> ${html}${facts}`,src:[...new Set(used.map(n=>F[n-1].src).filter(Boolean))]}}
 const ruleAsk=ask;
 ask=async function(q){q=(q||"").trim();if(!q)return;const on=LS.get(AION)==="1"&&LS.get(AIK);if(!on)return ruleAsk(q);
  add("me",esc(q));const wait=document.createElement("div");wait.className="amsg bot";wait.innerHTML='<div class="abody"><span class="aiwait">Thinking with Martian Guide data…</span></div>';$("a-log").appendChild(wait);$("a-log").scrollTop=$("a-log").scrollHeight;
@@ -2175,8 +2175,8 @@ window._sosMenu=()=>{if($("ask").hidden)$("btn-ask").click();add("bot","<b>Simul
  function sens(){const r=A.rems()&&A.rems()[0];const box=$("rail-sens");if(!box)return;
   const card=(k,tag,v,u,s,bar)=>`<div class="sens"><div class="k">${k}<b>${tag}</b></div><div class="v">${v}<small>${u}</small></div>${bar!=null?`<div class="bar"><i style="width:${bar}%"></i></div>`:""}<div class="s">${s}</div></div>`;
   let o="";
-  if(r){o+=card("Air temp","Gale",`${r.min_temp}° / ${r.max_temp}°`,"C",`Curiosity REMS · sol ${r.sol} · ${r.terrestrial_date}. Measured at Gale crater only.`);
-   o+=card("Pressure","Gale",r.pressure,"Pa",`Curiosity REMS · same report`,Math.min(100,r.pressure/1000*100))}
+  if(r){o+=card("Air temp","Gale",`${r.min_temp}° / ${r.max_temp}°`,"C",`Curiosity REMS, sol ${r.sol}, ${r.terrestrial_date}. Measured at Gale crater only.`);
+   o+=card("Pressure","Gale",r.pressure,"Pa",`Curiosity REMS, same report`,Math.min(100,r.pressure/1000*100))}
   else o+=card("Weather","Gale","—","","Curiosity REMS report loading…");
   o+=card("Radiation","Gale","0.67","mSv/day","Curiosity RAD surface average (Hassler et al. 2014)");
   const mt=A.marsTime(Date.now());o+=card("Season","Mars",`Ls ${mt.Ls.toFixed(0)}°`,`MY ${mt.my}`,mt.Ls>=180?"Dust storm season (Ls 180°–360°)":"Outside the main dust storm season",mt.Ls/3.6);
@@ -2538,7 +2538,7 @@ function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  if(r.dustKm>0)hz.push(`${r.dustKm.toFixed(1)} km on high-dust surface (TES dust cover index)`);if(r.darkKm>0)hz.push(`${r.darkKm.toFixed(1)} km walked after sunset`);if(r.polar)hz.push("Route reaches beyond 88° latitude, where the terrain grid is coarse");
  const tr=Object.keys(r.terr).map(Number).sort((a,b)=>a-b).map(k=>k<1000?k+" m grid":(k/1000).toFixed(1)+" km grid").join(", ");
  return `<div class="lb-in"><button class="x" id="db-close" aria-label="Close debrief">×</button>
- <h2>Mission debrief</h2><p class="note" style="margin:0">${esc(name(0))} → ${esc(name(W.pts.length-1))}${W.ret?" and back":""} · ${W.mode==="rover"?"with a rover":"on foot"} · path: ${esc(api.routeName(rm)||rm)} · Mars Year ${r.mt.my}, Ls ${r.mt.Ls.toFixed(0)}° · start ${String(Math.floor(W.start)).padStart(2,"0")}:${String(Math.round((W.start%1)*60)).padStart(2,"0")} local solar time</p>
+ <h2>Mission debrief</h2><p class="note" style="margin:0">${esc(name(0))} → ${esc(name(W.pts.length-1))}${W.ret?" and back":""}, ${W.mode==="rover"?"with a rover":"on foot"}, path: ${esc(api.routeName(rm)||rm)}, Mars Year ${r.mt.my}, Ls ${r.mt.Ls.toFixed(0)}°, start ${String(Math.floor(W.start)).padStart(2,"0")}:${String(Math.round((W.start%1)*60)).padStart(2,"0")} local solar time</p>
  <div class="go ${ok?"":"no"}">${esc(why)}</div>
  <h3>Route <span class="lbl d">DERIVED</span></h3><table>
  <tr><td>Distance</td><td class="n">${r.km.toFixed(1)} km</td><td>Total climb / descent</td><td class="n">${Math.round(r.climb)} m / ${Math.round(r.desc)} m</td></tr>
@@ -2567,7 +2567,7 @@ const SCI=`<div id="ab-sci"><h3>Scientific validation: how every number is made<
 <p><span class="lbl d">DERIVED</span> calculated directly from measured data with standard formulas: slope from elevation; local solar time, sunrise and season from the Mars24 method (Allison &amp; McEwen 2000); polar ice estimate (hydrogen index from Odyssey counts, calibrated to the SWIM ice map, r = 0.78); air pressure from elevation with the NASA fact-sheet scale height.</p>
 <p><span class="lbl s">SIMULATED</span> educational models with assumed inputs: walking speed, suit oxygen, cooling water and battery, rover energy, survival score.</p>
 <h3>Formulas used by the Marswalk planner</h3><ul>
-<li><b>Walking speed</b> (Tobler's hiking function): <code>v = 6 · e^(−3.5·|s + 0.05|) km/h × pace</code>, s = slope (rise/run).</li>
+<li><b>Walking speed</b> (Tobler's hiking function): <code>v = 6 ⋅ e^(−3.5·|s + 0.05|) km/h × pace</code>, s = slope (rise/run).</li>
 <li><b>Metabolic power</b> (Pandolf et al. 1977), load terms scaled by Mars/Earth gravity 3.71/9.81: <code>M = 1.5·W + 0.378·[2(W+L)(L/W)² + η(W+L)(1.5v² + 0.35·v·G)]</code> watts; W body mass, L load (kg), v m/s, G uphill grade in %, η terrain factor 1.1–2.1 from TES firmness. Downhill is not given a discount (conservative).</li>
 <li><b>Oxygen</b>: <code>O₂ (g) = M·t / 20.1 kJ per litre O₂ × 1.429 g/L</code>.</li>
 <li><b>Cooling water</b> (sublimator): <code>H₂O (g) = 0.8·M·t / 2.83 MJ/kg</code>.</li>
@@ -2717,5 +2717,63 @@ const ab=$("btn-about");if(ab)ab.addEventListener("click",()=>setTimeout(()=>{co
 :root .rail .grp-about .ri:last-child{display:none!important} /* home is the logo (and the Home tab on phones) */
 :root .panel h3{font-stretch:100%!important}
 
+/* measured vs model: a solid outline means measured data, a dashed outline means a model or simulation */
+:root .lbl{font:500 11.5px "Archivo",sans-serif!important;padding:1px 7px!important;border-radius:999px!important;vertical-align:1px}
+:root .lbl.m,:root .lbl.d{color:var(--ink)!important;border:1px solid var(--ink2)!important}
+:root .lbl.s,:root .simtag{color:var(--amb)!important;border:1px dashed var(--amb)!important;background:none!important}
+:root .simtag{font:500 12px "Archivo",sans-serif!important;padding:2px 9px!important;border-radius:999px!important}
+:root .histbadge{font:500 12px "Archivo",sans-serif!important;color:var(--ink2)!important;border:1px solid var(--rule2)!important;background:none!important}
+
+/* walk planner verdict: a clear go / no-go word first */
+:root #w-verdict .verdict.go::before,:root #w-verdict .verdict.nogo::before{display:block;font:700 13px "Archivo",sans-serif;font-stretch:118%;margin-bottom:3px}
+:root #w-verdict .verdict.go::before{content:"Go";color:var(--nom)}
+:root #w-verdict .verdict.nogo::before{content:"No go";color:var(--crit)}
+:root #w-verdict .verdict>b:first-child{font-size:15px}
+
+/* practice mode banner (calm, but red is unmistakable) */
+.sun-practice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:10px 0 4px;
+ background:#3a1f1a;border:1px solid var(--crit);border-radius:var(--sun-rc);padding:9px 10px 9px 12px;font:500 14px/1.35 "Archivo",sans-serif;color:var(--ink)}
+.sun-practice .t{flex:1 1 200px}
+.sun-practice[hidden]{display:none}
+.sun-practice .ms{color:var(--crit);font-size:20px}
+:root .sun-practice button{flex:none;font-size:13px!important;padding:5px 10px!important;border-color:var(--crit)!important}
+:root .atlas[data-sim] #ask.panel{border-top:3px solid var(--crit)!important}
+:root .atlas[data-sim] .simseg button.on{background:var(--crit)!important;color:#1b0f0c!important}
+
+/* phones: panels are bottom sheets with a handle; 44 px touch targets */
+@media(max-width:760px){
+ :root .panel{border-radius:16px 16px var(--sun-r) var(--sun-r)!important;padding-top:24px!important}
+ :root .panel::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--rule2)}
+ :root .panel.sun-tall{max-height:calc(100% - 150px)!important}
+ :root .panel button,:root .tabbar button,:root .nav button,:root .phsos{min-height:44px}
+ :root .nav button{min-width:44px}
+ :root .atlas:has(.panel:not([hidden])) .phsos{left:auto!important;right:16px!important;top:24px!important}
+}
+
 </style>
+<script id="sunset-js">
+/* Martian sunset: practice mode banner + phone bottom-sheet handle */
+(function(){
+ const atlas=document.querySelector(".atlas")||document.body;
+ // 1. practice a situation: a calm red banner says what is being practised, with a way back
+ const ban=document.createElement("div");ban.className="sun-practice";ban.hidden=true;ban.setAttribute("role","status");
+ ban.innerHTML='<span class="ms" aria-hidden="true">warning</span><span class="t"></span><button type="button">Back to a normal day</button>';
+ const askP=document.getElementById("ask"),head=askP&&askP.querySelector(".phead");
+ if(head)head.after(ban);else if(askP)askP.prepend(ban);else atlas.appendChild(ban);
+ const seg=()=>[...document.querySelectorAll(".simseg button")];
+ function show(b){const q=b&&b.dataset.q;if(!q){ban.hidden=true;atlas.removeAttribute("data-sim");return}
+  ban.querySelector(".t").textContent="Practising: "+b.textContent.toLowerCase()+". The assistant walks you through it as a training exercise.";
+  ban.hidden=false;atlas.setAttribute("data-sim",b.textContent)}
+ document.addEventListener("click",e=>{const b=e.target.closest(".simseg button");if(b)show(b)},true);
+ ban.querySelector("button").onclick=()=>{const n=seg().find(x=>!x.dataset.q);if(n)n.click();show(null)};
+ // 2. phones: drag a panel's top edge down to close it, up to make it taller
+ const mq=matchMedia("(max-width:760px)");let st=null;
+ document.addEventListener("pointerdown",e=>{if(!mq.matches)return;const p=e.target.closest(".panel");if(!p||p.hidden)return;
+  const r=p.getBoundingClientRect();if(e.clientY-r.top>26||e.target.closest("button,input,select,a"))return;st={p,y:e.clientY}});
+ document.addEventListener("pointerup",e=>{if(!st)return;const dy=e.clientY-st.y,p=st.p;st=null;
+  if(dy>60){if(p.classList.contains("sun-tall"))p.classList.remove("sun-tall");else{const x=p.querySelector("button.x,button[id$='-close']");if(x)x.click()}}
+  else if(dy<-30)p.classList.add("sun-tall");else if(Math.abs(dy)<6)p.classList.toggle("sun-tall")});
+})();
+
+</script>
 </html>

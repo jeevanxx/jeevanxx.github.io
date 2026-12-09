@@ -125,3 +125,36 @@
 :root .rail .sens .bar{display:none!important}
 :root .rail .grp-about .ri:last-child{display:none!important} /* home is the logo (and the Home tab on phones) */
 :root .panel h3{font-stretch:100%!important}
+
+/* measured vs model: a solid outline means measured data, a dashed outline means a model or simulation */
+:root .lbl{font:500 11.5px "Archivo",sans-serif!important;padding:1px 7px!important;border-radius:999px!important;vertical-align:1px}
+:root .lbl.m,:root .lbl.d{color:var(--ink)!important;border:1px solid var(--ink2)!important}
+:root .lbl.s,:root .simtag{color:var(--amb)!important;border:1px dashed var(--amb)!important;background:none!important}
+:root .simtag{font:500 12px "Archivo",sans-serif!important;padding:2px 9px!important;border-radius:999px!important}
+:root .histbadge{font:500 12px "Archivo",sans-serif!important;color:var(--ink2)!important;border:1px solid var(--rule2)!important;background:none!important}
+
+/* walk planner verdict: a clear go / no-go word first */
+:root #w-verdict .verdict.go::before,:root #w-verdict .verdict.nogo::before{display:block;font:700 13px "Archivo",sans-serif;font-stretch:118%;margin-bottom:3px}
+:root #w-verdict .verdict.go::before{content:"Go";color:var(--nom)}
+:root #w-verdict .verdict.nogo::before{content:"No go";color:var(--crit)}
+:root #w-verdict .verdict>b:first-child{font-size:15px}
+
+/* practice mode banner (calm, but red is unmistakable) */
+.sun-practice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:10px 0 4px;
+ background:#3a1f1a;border:1px solid var(--crit);border-radius:var(--sun-rc);padding:9px 10px 9px 12px;font:500 14px/1.35 "Archivo",sans-serif;color:var(--ink)}
+.sun-practice .t{flex:1 1 200px}
+.sun-practice[hidden]{display:none}
+.sun-practice .ms{color:var(--crit);font-size:20px}
+:root .sun-practice button{flex:none;font-size:13px!important;padding:5px 10px!important;border-color:var(--crit)!important}
+:root .atlas[data-sim] #ask.panel{border-top:3px solid var(--crit)!important}
+:root .atlas[data-sim] .simseg button.on{background:var(--crit)!important;color:#1b0f0c!important}
+
+/* phones: panels are bottom sheets with a handle; 44 px touch targets */
+@media(max-width:760px){
+ :root .panel{border-radius:16px 16px var(--sun-r) var(--sun-r)!important;padding-top:24px!important}
+ :root .panel::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--rule2)}
+ :root .panel.sun-tall{max-height:calc(100% - 150px)!important}
+ :root .panel button,:root .tabbar button,:root .nav button,:root .phsos{min-height:44px}
+ :root .nav button{min-width:44px}
+ :root .atlas:has(.panel:not([hidden])) .phsos{left:auto!important;right:16px!important;top:24px!important}
+}

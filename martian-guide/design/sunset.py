@@ -81,9 +81,28 @@ rep('$("a-ctx").textContent=`Looking at ${P.name} · ${R?`Route ${fmtKm(R.km)}`:
 for n in range(1,6):
     rep(f'k:"Demo · {n} of 5"', f'k:"Demo, step {n} of 5"')
 
+# walk planner: say plainly whether it's a go or a no-go
+rep('$("w-verdict").innerHTML=(over?`<p class="verdict bad">', '$("w-verdict").innerHTML=(over?`<p class="verdict bad nogo">')
+rep(':`<p class="verdict"><b>Doable in one EVA.</b>', ':`<p class="verdict go"><b>Doable in one EVA.</b>')
+
+# weather chart: warm line for daily highs, sunset blue for lows
+k = s.find("daily high and low</text>")
+seg = s[max(0, k - 4000):k]
+s = s[:max(0, k - 4000)] + seg.replace("#ffc078", "#d9a76f").replace("#56e0cf", "#7fa3cc") + s[k:]
+
+# practice mode + phone sheet handle (small script, added once)
+EXTRA_JS = open(__file__.replace("sunset.py", "sunset.js"), encoding="utf-8").read()
+
+# no more "A · B · C": tour step names become "A: B", everything else becomes "A, B"
+s = s.replace("6 · e^", "6 \u22c5 e^")                      # keep the maths "times" sign (different character)
+s = re.sub(r'(k:"[^"]{2,40}?) · ', r"\1: ", s)
+s = s.replace(">Drag to move · Right-drag or Shift-drag to tilt and turn · Scroll to zoom · Click a place<",
+              ">Drag to move. Right-drag or Shift-drag to tilt and turn. Scroll to zoom. Click a place.<")
+s = s.replace(" · ", ", ")
+
 # ---------- 4. final style layer
 LAYER = open(__file__.replace("sunset.py", "sunset.css"), encoding="utf-8").read()
 i = s.rfind("</html>")
-s = (s[:i] if i > 0 else s) + '\n<style id="sunset">\n' + LAYER + '\n</style>\n' + (s[i:] if i > 0 else "")
+s = (s[:i] if i > 0 else s) + '\n<style id="sunset">\n' + LAYER + '\n</style>\n<script id="sunset-js">\n' + EXTRA_JS + '\n</script>\n' + (s[i:] if i > 0 else "")
 open(out, "w", encoding="utf-8").write(s)
 print("wrote", out, len(s))
