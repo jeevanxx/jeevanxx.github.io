@@ -475,6 +475,7 @@ h2{font-size:23px}
 </aside>
 
 
+<style id="bubble-css">.pin.astro{display:block;width:14px;height:14px;padding:0;border-radius:50%;background:#F8FAFC;box-shadow:0 0 0 3px #38BDF8,0 0 14px 2px rgba(56,189,248,.8)}#w-bub .sl{display:block!important;margin:12px 0 6px}#w-bub .sl>span{display:block;margin-bottom:4px}#w-bub .sl input{width:100%!important}#w-bub .sl output{display:block!important;text-align:left!important;white-space:normal!important;width:auto!important;margin-top:4px;font-variant-numeric:tabular-nums}#w-bub .wsum{margin-top:10px}</style>
 <aside id="walk" class="panel left walkp" hidden aria-label="Marswalk planner">
   <div class="phead"><div><h2>Plan a Marswalk</h2><p class="sub">Pick a route or click Mars to drop waypoints. Mark science stops with ★.</p></div><button class="x" id="w-close" aria-label="Close Marswalk planner">×</button></div>
   <div class="presets">
@@ -485,6 +486,12 @@ h2{font-size:23px}
   <div class="row" style="align-items:center;gap:14px"><label class="check" for="w-ret"><input id="w-ret" type="checkbox" checked> Return to start</label><label class="check" for="w-route" title="How the planner picks the path between your points">Path <select id="w-route"><option value="safe" selected>Safest terrain</option><option value="fast">Fastest</option><option value="eco">Resource-saving</option><option value="straight">Straight line</option></select></label><button id="w-arm" aria-pressed="false" style="flex:none;margin-left:auto">★ Next click is a stop</button></div>
   <div id="w-sum" class="wsum"></div>
   <div id="w-verdict"></div>
+  <div id="w-bub" class="sec" hidden><h3>Safety bubble</h3>
+    <p class="note" style="margin-top:0">The blue area is everywhere the astronaut can still reach <b>and walk back to base from</b> with what is left in the suit. Move the astronaut along your route and watch it shrink.</p>
+    <label class="sl" for="b-t"><span>Astronaut position</span><input id="b-t" type="range" min="0" max="0" step="5" value="0"><output id="b-t-o"></output></label>
+    <label class="check" for="b-on"><input id="b-on" type="checkbox" checked> Show the bubble on the map</label>
+    <div id="b-out"></div>
+  </div>
   <button id="w-debrief" class="btn-primary" type="button" style="width:100%;margin:8px 0 4px" hidden>Generate mission debrief</button>
   <div id="w-res" class="sec" hidden></div>
   <div id="w-cmp" class="sec" hidden></div>
@@ -1460,6 +1467,98 @@ document.querySelector("#about-src .src").insertAdjacentHTML("beforeend",`<li><a
 
 
 // read-only hooks for the Mission Assistant (it only reads these; nothing here changes the app)
+// ---------- safety bubble (Phase 1a): everywhere the astronaut can still reach AND get back to base from,
+// with what is left in the suit (keeping the reserve). Same effort / oxygen / water / battery model as the planner
+// (Pandolf 1977 etc., labelled SIMULATED). Two Dijkstra searches on a local grid around base camp:
+//   "home": cost from every cell back to base (walking direction reversed, so uphill-home costs more)
+//   "out" : cost from the astronaut's current position to every cell
+// A cell is inside if out + home <= what is left, for every supply and for suit time.
+// (Suit battery drains at a fixed rate per hour, so its limit is the same as suit time and is reported with it.)
+const BUB={on:true,tMin:0,grid:null,home:null,key:"",res:null,mesh:null,edge:null,pin:null,ms:0};
+const bubU={wid:{value:.0001}};
+const bubEdgeMat=new THREE.ShaderMaterial({uniforms:bubU,transparent:true,depthTest:false,
+ vertexShader:`attribute vec3 sdir;attribute float side;varying float vS;uniform float wid;void main(){vS=side;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+sdir*side*wid,1.);}`,
+ fragmentShader:`varying float vS;void main(){float e=1.-smoothstep(.45,1.,abs(vS));gl_FragColor=vec4(vec3(.22,.74,.97)*(.55+.45*e)+vec3(.35)*e*e,.95*e+.15);}`});
+const bubFillMat=new THREE.MeshBasicMaterial({color:0x38BDF8,transparent:true,opacity:.2,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+const BK=["o2","h2o","bat","rov","t"],BLAB={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",t:"suit time (and battery)"};
+function bubGrid(base){const rover=W.mode==="rover",vmax=Math.max(rover?W.rover:0,6*W.pace),lim=W.suit-W.res;
+ const Rk=Math.min(rover?60:25,Math.max(.5,vmax*lim/2*1.02)),n=161,cell=2*Rk/(n-1),cs=Math.cos(base.lat*D2R);
+ const toLL=(i,j)=>({lat:base.lat+(-Rk+j*cell)/KMD,lon:wrapLon(base.lon+(-Rk+i*cell)/(cs*KMD))});
+ const N=n*n,Z=new Float32Array(N),TIc=new Float32Array(N),LA=new Float32Array(N),LO=new Float32Array(N);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,ll=toLL(i,j);LA[k]=ll.lat;LO[k]=ll.lon;Z[k]=elev(ll.lat,ll.lon);const t=gridAt(TI,ll.lat,ll.lon);TIc[k]=t==null?-1:t}
+ const id=(lat,lon)=>{const i=Math.round((wrapLon(lon-base.lon)*cs*KMD+Rk)/cell),j=Math.round(((lat-base.lat)*KMD+Rk)/cell);return i<0||j<0||i>=n||j>=n?-1:j*n+i};
+ return{n,N,cell,Rk,Z,TIc,LA,LO,id,lim,base}}
+const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+// Dijkstra on a unit-free score (share of each budget used, like the planner's resource-saving mode), carrying every supply along the chosen path
+function bubSearch(G,src,reverse,left){const{n,N,cell,Z,TIc}=G,C=caps(),rover=W.mode==="rover";
+ const sc=r=>r.o2/C.o2+r.h2o/C.h2o+r.bat/C.bat+(rover?r.rov/C.rov:0)+r.t/G.lim;
+ const A={o2:new Float32Array(N).fill(Infinity),h2o:new Float32Array(N),bat:new Float32Array(N),rov:new Float32Array(N),t:new Float32Array(N)};
+ const f=new Float64Array(N).fill(Infinity),done=new Uint8Array(N);if(src<0)return A;
+ const hp=[],hf=[];const push=(k,v)=>{hp.push(k);hf.push(v);let i=hp.length-1;while(i>0){const p=(i-1)>>1;if(hf[p]<=hf[i])break;[hp[p],hp[i]]=[hp[i],hp[p]];[hf[p],hf[i]]=[hf[i],hf[p]];i=p}};
+ const pop=()=>{const k=hp[0],lk=hp.pop(),lf=hf.pop();if(hp.length){hp[0]=lk;hf[0]=lf;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hp.length&&hf[l]<hf[m])m=l;if(r<hp.length&&hf[r]<hf[m])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];[hf[m],hf[i]]=[hf[i],hf[m]];i=m}}return k};
+ f[src]=0;for(const q of BK)A[q][src]=0;push(src,0);
+ while(hp.length){const k=pop();if(done[k])continue;done[k]=1;
+  if(left&&(A.o2[k]>left.o2||A.h2o[k]>left.h2o||A.bat[k]>left.bat||A.t[k]>left.t||(rover&&A.rov[k]>left.rov)))continue; // already over budget one way: no need to go further
+  const x=k%n,y=(k/n)|0;
+  for(const[dx,dy]of NB){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=n||yy>=n)continue;const q=yy*n+xx;if(done[q])continue;
+   const dk=Math.hypot(dx,dy)*cell,s=(reverse?Z[k]-Z[q]:Z[q]-Z[k])/(dk*1000),dt=dk/speedOf(s,W.mode),ti=TIc[reverse?k:q];
+   const r=stepRes(dk,dt,s,ti<0?null:ti,isRiding(s)),nr={o2:A.o2[k]+r.o2,h2o:A.h2o[k]+r.h2o,bat:A.bat[k]+r.bat,rov:A.rov[k]+r.rov,t:A.t[k]+dt},v=sc(nr);
+   if(v<f[q]){f[q]=v;for(const z of BK)A[z][q]=nr[z];push(q,v)}}}
+ return A}
+// what is left at the chosen moment of the walk (keeping the reserve), from the planner's own numbers
+function bubLeft(){const C=caps(),rf=W.res/W.suit,u={o2:0,h2o:0,bat:0,rov:0,t:0};let pos=W.pts[0];
+ if(R&&R.S.length>1){const T=Math.min(BUB.tMin/60,R.S[R.S.length-1].t);let k=0;while(k<R.S.length-1&&R.S[k+1].t<=T)k++;const s=R.S[k];pos={lat:s.lat,lon:s.lon};u.o2=s.o2;u.h2o=s.h2o;u.bat=s.bat;u.rov=s.rov;u.t=s.t}
+ return{pos,left:{o2:C.o2*(1-rf)-u.o2,h2o:C.h2o*(1-rf)-u.h2o,bat:C.bat*(1-rf)-u.bat,rov:C.rov*(1-rf)-u.rov,t:W.suit-W.res-u.t},used:u}}
+function bubCompute(){const t0=performance.now(),base=W.pts[0];if(!base)return null;
+ const key=[base.lat,base.lon,W.mode,W.pace,W.rover,W.slope,W.suit,W.res,W.body,W.load,W.suitW,W.rovKWh,UK,window.CTX20&&CTX20.D?1:0,exag].join(",");
+ if(BUB.key!==key){BUB.grid=bubGrid(base);BUB.home=bubSearch(BUB.grid,BUB.grid.id(base.lat,base.lon),true,null);BUB.key=key}
+ const G=BUB.grid,H=BUB.home,{pos,left,used}=bubLeft(),src=G.id(pos.lat,pos.lon),rover=W.mode==="rover";
+ const ks=["o2","h2o","t"].concat(rover?["rov"]:[]),C=caps(),capOf=q=>q==="t"?G.lim:C[q];
+ const out=src<0?null:bubSearch(G,src,false,left),M=new Float32Array(G.N).fill(-1),fail={};ks.forEach(q=>fail[q]=0);let inside=0,far=0;
+ if(out)for(let k=0;k<G.N;k++){if(!isFinite(out.o2[k])||!isFinite(H.o2[k])){M[k]=-1;continue}let m=Infinity;
+  for(const q of ks){const v=(left[q]-(out[q][k]+H[q][k]))/capOf(q);if(v<0)fail[q]++;if(v<m)m=v}M[k]=m;if(m>=0){inside++;far=Math.max(far,dist(G.base.lat,G.base.lon,G.LA[k],G.LO[k]))}}
+ const here=src>=0&&out?M[src]:-1,lim=ks.reduce((a,q)=>fail[q]>fail[a]?q:a,ks[0]);
+ BUB.ms=performance.now()-t0;return{G,M,pos,left,used,inside,areaKm2:inside*G.cell*G.cell,far,here,limit:lim,homeAt:src>=0?{t:H.t[src],o2:H.o2[src]}:null,outside:src<0}}
+function bubDraw(B){for(const o of[BUB.mesh,BUB.edge])if(o){scene.remove(o);o.geometry.dispose()}BUB.mesh=BUB.edge=null;if(!B||!B.inside)return;
+ const{G,M}=B,n=G.n,h=.000025,P=k=>posOf(G.LA[k],G.LO[k],h);
+ // fill: grid squares whose four corners are all inside
+ const pos=[],idx=[],vi=new Int32Array(G.N).fill(-1),V=k=>{if(vi[k]<0){const p=P(k);vi[k]=pos.length/3;pos.push(p.x,p.y,p.z)}return vi[k]};
+ for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;if(M[a]>=0&&M[b]>=0&&M[c]>=0&&M[d]>=0){const A=V(a),Bb=V(b),Cc=V(c),D=V(d);idx.push(A,Bb,D,A,D,Cc)}}
+ if(idx.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);BUB.mesh=new THREE.Mesh(g,bubFillMat);BUB.mesh.renderOrder=3;BUB.mesh.frustumCulled=false;scene.add(BUB.mesh)}
+ // edge: marching squares on the margin field, drawn as a thin glowing ribbon
+ const segs=[],ll=(k1,k2)=>{const m1=M[k1],m2=M[k2],t=m1===m2?.5:Math.max(0,Math.min(1,m1/(m1-m2)));return slerpLL({lat:G.LA[k1],lon:G.LO[k1]},{lat:G.LA[k2],lon:G.LO[k2]},t)};
+ for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1,ins=[M[a]>=0,M[b]>=0,M[d]>=0,M[c]>=0],cnt=ins.filter(Boolean).length;if(cnt===0||cnt===4)continue;
+  const E=[[a,b],[b,d],[d,c],[c,a]],cross=[];for(let e=0;e<4;e++){const[p,q]=E[e];if((M[p]>=0)!==(M[q]>=0))cross.push(ll(p,q))}
+  for(let e=0;e+1<cross.length;e+=2)segs.push(cross[e],cross[e+1])}
+ if(segs.length){const ps=[],sd=[],sg=[],ix=[],dv=new THREE.Vector3(),sv=new THREE.Vector3();
+  for(let s=0;s<segs.length;s+=2){const p1=posOf(segs[s].lat,segs[s].lon,h*1.2),p2=posOf(segs[s+1].lat,segs[s+1].lon,h*1.2);dv.subVectors(p2,p1);sv.crossVectors(dv,p1).normalize();const b0=ps.length/3;
+   for(const p of[p1,p2])for(const sgn of[-1,1]){ps.push(p.x,p.y,p.z);sd.push(sv.x,sv.y,sv.z);sg.push(sgn)}ix.push(b0,b0+1,b0+2,b0+1,b0+3,b0+2)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(ps,3));g.setAttribute("sdir",new THREE.Float32BufferAttribute(sd,3));g.setAttribute("side",new THREE.Float32BufferAttribute(sg,1));g.setIndex(ix);
+  BUB.edge=new THREE.Mesh(g,bubEdgeMat);BUB.edge.renderOrder=5;BUB.edge.frustumCulled=false;scene.add(BUB.edge)}}
+function bubPanel(B){const box=$("w-bub");if(!box)return;const P=W.pts;
+ if(!P.length){box.hidden=true;return}box.hidden=false;
+ const tot=R&&R.S.length>1?R.S[R.S.length-1].t:0,sl=$("b-t");sl.max=String(Math.max(0,Math.round(tot*60)));sl.disabled=!tot;if(BUB.tMin>tot*60)BUB.tMin=Math.round(tot*60);sl.value=String(BUB.tMin);
+ $("b-t-o").textContent=tot?(BUB.tMin?fmtH(BUB.tMin/60)+" into the walk":"At base camp, before leaving"):"At base camp (plan a route to move along it)";
+ $("b-on").checked=BUB.on;
+ if(!BUB.on||!B){$("b-out").innerHTML="";return}
+ const L=B.left,lim=BLAB[B.limit],safe=B.here>=0;
+ $("b-out").innerHTML=B.outside?`<p class="verdict bad nogo"><b>Too far from base for the model's area.</b> Head back now.</p>`:
+  `<div class="wsum"><div><b>${B.inside?(B.areaKm2<10?B.areaKm2.toFixed(1):n0(B.areaKm2))+" km²":"0"}</b><span>Area still safe</span></div><div><b>${fmtKm(B.far)}</b><span>Farthest safe point from base</span></div><div><b>${fmtH(Math.max(0,L.t))}</b><span>Suit time left (after reserve)</span></div></div>`+
+  (safe?`<p class="verdict go"><b>Inside the bubble.</b> From here the astronaut can still reach anywhere in the blue area and get back to base. The tightest supply is <b>${lim}</b>.</p>`:
+   `<p class="verdict bad nogo"><b>Outside the bubble.</b> At this point the way home already needs more ${lim} than the suit has left above the reserve. Turn back earlier.</p>`)+
+  `<p class="note"><span class="simtag">MODEL</span> Uses the planner's effort model (Pandolf et al. 1977, scaled to Mars gravity) on the terrain shown, counting the climb back to base, and keeps your ${fmtH(W.res)} reserve. Real suit consumption varies; this is a planning estimate, not suit data. Computed in ${Math.max(1,Math.round(BUB.ms))} ms.</p>`}
+function bubRefresh(){if(!BUB.on||!W.pts.length||$("walk").hidden){bubDraw(null);BUB.res=null;bubPanel(null);return}
+ let B=null;try{B=bubCompute()}catch(e){console.warn("safety bubble:",e)}BUB.res=B;bubDraw(B);bubPanel(B)}
+let bubTimer=0;const bubSoon=()=>{clearTimeout(bubTimer);bubTimer=setTimeout(bubRefresh,60)};
+(function(){const sl=$("b-t"),cb=$("b-on");if(sl)sl.addEventListener("input",()=>{BUB.tMin=+sl.value;bubSoon()});if(cb)cb.addEventListener("change",()=>{BUB.on=cb.checked;bubRefresh()})})();
+const _rwBub=renderWalk;renderWalk=function(){_rwBub();bubSoon()};
+// astronaut marker + ribbon width follow the camera
+const _ulBub=updateLabels;updateLabels=function(){_ulBub();const show=BUB.res&&!$("walk").hidden&&BUB.on;
+ for(const o of[BUB.mesh,BUB.edge])if(o)o.visible=!!show;bubU.wid.value=Math.max(2e-6,Math.max(.0004,altCam())*.004);
+ if(!BUB.pin){BUB.pin=pinEl();BUB.pin.classList.add("astro");BUB.pin.innerHTML='<span class="pin astro" aria-hidden="true"></span>';BUB.pin.setAttribute("aria-label","Astronaut position for the safety bubble")}
+ if(!show||!R){BUB.pin.hidden=true;return}const p=BUB.res.pos,q=posOf(p.lat,p.lon,.00003);if(facing(q)<(CAM.tilt>.3?.02:.08)){BUB.pin.hidden=true;return}
+ const sc=screenOf(q,host.clientWidth,host.clientHeight);if(sc.z>1){BUB.pin.hidden=true;return}BUB.pin.hidden=false;BUB.pin.style.transform=`translate(${sc.x}px,${sc.y}px) translate(-50%,-50%)`};
+window._bubble={compute:()=>bubCompute(),state:BUB,refresh:()=>bubRefresh()};
 window._atlasAPI={ti:(la,lo)=>gridAt(TI,la,lo),dci:(la,lo)=>gridAt(DCI,la,lo),gridsReady:()=>gridsReady,marsTime,ltst,sunElev,dayLen,rems:()=>REMS,era:d=>ERA(d),
  nearMinerals:(la,lo,km)=>MIN.length?nearMinerals(la,lo,km):null,minName:k=>MINNAME[k]||k,ovInfo:o=>OVINFO[o]||null,panels:PANELS,
  analyze:(safe,rm)=>analyze(safe,rm),range:()=>rangeR(),routeName:k=>RNAME[k],W,geo:c=>{if(!GEO)return null;const j=GEO.codes.indexOf(c);return j<0?null:{interp:GEO.interp?GEO.interp[j]:null,group:GEO.group?GEO.group[j]:null}},wpName:(p,k)=>wpName(p,k),openWalk:()=>{if($("walk").hidden)$("btn-walk").click()}};
