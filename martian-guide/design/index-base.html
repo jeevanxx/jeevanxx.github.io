@@ -1829,13 +1829,16 @@ function grid(cx,cz,size,N,dec,sinkIn){const g=new THREE.PlaneGeometry(size,size
   if(sinkIn){const dx=Math.abs(x-sinkIn.x),dz=Math.abs(z-sinkIn.z),m=Math.max(dx,dz)/sinkIn.half;if(m<1)y-=2.5*Math.min(1,(1-m)*6)}
   p.setXYZ(i,x,y,z)}g.computeVertexNormals();g.computeBoundingSphere();return g}
 function povGround(x,z){
- if(!POV.near||Math.hypot(x-POV.nc.x,z-POV.nc.z)>420){POV.nc={x:Math.round(x/40)*40,z:Math.round(z/40)*40};const g=grid(POV.nc.x,POV.nc.z,1800,220,true,null);
+ if(!POV.near||Math.hypot(x-POV.nc.x,z-POV.nc.z)>420){POV.nc={x:Math.round(x/40)*40,z:Math.round(z/40)*40};const g=grid(POV.nc.x,POV.nc.z,1800,220,true,null);POV.nh={x0:POV.nc.x-900,z0:POV.nc.z-900,st:1800/220,N:220,p:g.attributes.position.array};
   if(POV.near){POV.near.geometry.dispose();POV.near.geometry=g}else{POV.near=new THREE.Mesh(g,gNear);POV.scene.add(POV.near)}POV.fc=null}
  if(!POV.far||!POV.fc||Math.hypot(x-POV.fc.x,z-POV.fc.z)>4000){POV.fc={x:Math.round(x/500)*500,z:Math.round(z/500)*500};const g=grid(POV.fc.x,POV.fc.z,36000,190,false,{x:POV.nc.x,z:POV.nc.z,half:880});
   if(POV.far){POV.far.geometry.dispose();POV.far.geometry=g}else{POV.far=new THREE.Mesh(g,gFar);POV.scene.add(POV.far)}}}
 // ground height under the astronaut, matching the drawn near mesh (bilinear on its grid)
 const _ray=new THREE.Raycaster(),_dn=new THREE.Vector3(0,-1,0);
-function groundY(x,z){if(POV.near){_ray.set(new THREE.Vector3(x,5000,z),_dn);const h=_ray.intersectObject(POV.near,false)[0];if(h)return h.point.y}return gH(x,z,true)}
+// read the height straight from the near grid (same triangles as drawn): fast enough for every rock and every frame
+function groundY(x,z){const G=POV.nh;if(G){const fx=(x-G.x0)/G.st,fz=(z-G.z0)/G.st;if(fx>=0&&fz>=0&&fx<G.N&&fz<G.N){const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,W1=G.N+1,
+ y=k=>G.p[k*3+1],a=y(j*W1+i),b=y(j*W1+i+1),c=y((j+1)*W1+i),d=y((j+1)*W1+i+1);
+ return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}}return gH(x,z,true)}
 // ---- sky dome: butterscotch by day, blue around a low sun (as seen from Mars rovers), dark at night; dust storm turns it brown
 const SKY=new THREE.Mesh(new THREE.SphereGeometry(50000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sun:GU.sun,storm:{value:0},el:{value:20}},
  vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
@@ -2035,7 +2038,7 @@ const _hudSetPrev=hudSet;
 hudSet=function(on){POV.lk.yaw=POV.lk.pitch=0;POV.yaw=null;POV.lastXZ=null;if(on){const s=document.querySelector(".simseg button.on");POV.scn=s&&s.dataset.q?(/dust/i.test(s.dataset.q)?"storm":/solar/i.test(s.dataset.q)?"solar":/leak/i.test(s.dataset.q)?"leak":""):"";povBuild();const sel=POV.el.querySelector(".pv-scn");sel.value=POV.scn;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2]}
  const wasOn=HUD.on;_hudSetPrev(on);if(!on){document.querySelector(".atlas")?.classList.remove("pov");if(POV.el)POV.el.hidden=true;resize();const P=wasOn&&hudPose();if(P){CAM.heading=0;flyTo(P.lat,P.lon,14/RM,45,0)}}};
 (function(){const b=$("b-hud");if(b){const nb=b.cloneNode(true);b.replaceWith(nb);nb.addEventListener("click",()=>hudSet(!HUD.on))}})();
-window._pov=POV;
+POV.gY=groundY;window._pov=POV;
 
 // </pov>
 window._hud={state:HUD,set:hudSet,pose:()=>hudPose()};
