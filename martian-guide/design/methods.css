@@ -1,0 +1,14 @@
+/* Methods & model check tab */
+.mg-methods .mc-hd{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.06);border-radius:10px;padding:12px 14px;margin:6px 0 12px}
+.mg-methods .mc-hd b{font:600 15px "Space Grotesk","Inter",sans-serif;color:#F8FAFC}.mg-methods .mc-hd p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#CBD5E1}
+.mc-leg{display:flex;gap:14px;font-size:11.5px;color:#94A3B8;margin:4px 0 8px}.mc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.mc-row{padding:10px 0;border-top:1px solid rgba(148,163,184,.14)}
+.mc-n{font-size:12.5px;color:#F8FAFC;margin-bottom:6px}.mc-n small{display:block;color:#94A3B8;font-size:11px;margin-top:2px}
+.mc-b{position:relative;height:20px;margin:3px 0;background:rgba(148,163,184,.07);border-radius:4px;overflow:hidden}
+.mc-b i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.mc-b span{position:relative;z-index:1;font:500 11.5px "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;line-height:20px;padding-left:8px;color:#F8FAFC;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.mc-b i.m,.mc-leg i.m{background:#E87A3E}.mc-b i.o,.mc-leg i.o{background:rgba(148,163,184,.45)}.mc-b i.n,.mc-leg i.n{background:#38BDF8}
+.mc-reg th{width:34%}.mc-reg td a,.mc-src a,.mc-n a{color:#38BDF8}
+.mc-src{padding-left:18px;font-size:12px;line-height:1.5;color:#CBD5E1}.mc-src li{margin:4px 0}.mc-src li:target{background:rgba(56,189,248,.12);outline:1px solid rgba(56,189,248,.4)}
+.ab-tabs{display:flex!important;flex-wrap:wrap;gap:4px}
+.linkbtn{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;color:#38BDF8!important;font:inherit!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;transform:none!important}

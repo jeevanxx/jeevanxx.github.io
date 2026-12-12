@@ -116,7 +116,7 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
  function hand(side){const g=new THREE.Group(),A=.95;
   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.062,.078,.55,20),fab);arm.rotation.x=Math.PI/2+A;arm.position.set(0,-Math.sin(A)*.27,Math.cos(A)*.27);g.add(arm);
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.071,.017,10,24),dark);cuff.rotation.x=A;cuff.position.set(0,-Math.sin(A)*.02,Math.cos(A)*.02);g.add(cuff);
-  const hd=new THREE.Group();hd.rotation.x=-.12;g.add(hd);
+  const hd=new THREE.Group();hd.rotation.x=-.2;g.add(hd);g.userData.hd=hd;
   const palm=new THREE.Mesh(new THREE.SphereGeometry(.058,20,14),glv);palm.scale.set(1.08,.55,1.3);palm.position.z=-.06;hd.add(palm);
   for(let f=0;f<4;f++){const fg=new THREE.Group(),L1=.05-.004*Math.abs(f-1.5),seg1=new THREE.Mesh(new THREE.CylinderGeometry(.0128,.014,L1,10),glv),seg2=new THREE.Mesh(new THREE.CylinderGeometry(.0115,.0128,.04,10),glv),tip=new THREE.Mesh(new THREE.SphereGeometry(.0116,10,8),glv);
    seg1.rotation.x=Math.PI/2;seg1.position.z=-L1/2;const k2=new THREE.Group();k2.position.z=-L1;k2.rotation.x=-.45;seg2.rotation.x=Math.PI/2;seg2.position.z=-.02;tip.position.z=-.04;k2.add(seg2,tip);fg.add(seg1,k2);
@@ -125,7 +125,7 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
   th.position.set(.05*side,-.012,-.07);th.rotation.set(-.2,side*.7,0);hd.add(th);
   if(side<0){const d=new THREE.Mesh(new THREE.BoxGeometry(.075,.022,.06),dark);d.position.set(0,-Math.sin(A)*.11+.075,Math.cos(A)*.11);d.rotation.x=A;g.add(d);const sc=new THREE.Mesh(new THREE.PlaneGeometry(.062,.046),scr);sc.rotation.x=A-Math.PI/2;sc.position.set(0,-Math.sin(A)*.11+.087,Math.cos(A)*.11+.006);g.add(sc)}
   return g}
- POV.hL=hand(-1);POV.hR=hand(1);POV.hL.scale.setScalar(.8);POV.hR.scale.setScalar(.8);o.add(POV.hL,POV.hR)})();
+ POV.hL=hand(-1);POV.hR=hand(1);POV.hL.scale.setScalar(.72);POV.hR.scale.setScalar(.72);o.add(POV.hL,POV.hR)})();
 // ---- sun position (real: elevation from the planner's sun model, azimuth from the same hour angle)
 function sunDir(lat,dec,hr){const H=(hr-12)*15*D2R,phi=lat*D2R,de=dec*D2R;const el=Math.asin(Math.sin(phi)*Math.sin(de)+Math.cos(phi)*Math.cos(de)*Math.cos(H));
  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(de)*Math.cos(phi))+Math.PI;return{el:el/D2R,v:new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}}
@@ -165,9 +165,9 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
  (document.querySelector(".atlas")||document.body).appendChild(el);POV.el=el;POV.tape=el.querySelector(".pv-tape");
  el.querySelector(".pv-x").onclick=()=>hudSet(false);
  el.querySelector(".pv-map").onclick=()=>{HUD.map=true;document.querySelector(".atlas")?.classList.add("hud-map");hudMapBtn();const hb=$("hud-back");if(hb)hb.textContent="Back to helmet view"};
- el.querySelector(".pv-play").onclick=()=>{const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)};
+ el.querySelector(".pv-play").onclick=()=>{const EP=EM.plan;if(EM.scn&&EP&&EP.pts&&EP.pts.length>1){if(!HUD.play&&EM.el>=EP.pts[EP.pts.length-1].tm-.01)EM.el=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick);return}const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)};
  el.querySelectorAll(".pv-seg button").forEach(b=>b.onclick=()=>{POV.speed=+b.dataset.s;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2];el.querySelectorAll(".pv-seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
- el.querySelector(".pv-scn").onchange=e=>{POV.scn=e.target.value};
+ el.querySelector(".pv-scn").onchange=e=>{POV.scn=e.target.value;HUD.play=false;emSet(e.target.value)};
  const inf=el.querySelector(".pv-info"),real=el.querySelector(".pv-real");inf.onclick=()=>{real.hidden=!real.hidden;inf.setAttribute("aria-expanded",String(!real.hidden))};
  // drag to look around; it eases back to the walking direction after a few seconds
  el.addEventListener("pointerdown",e=>{if(e.target.closest("button,select,.pv-real,.pv-mini"))return;POV.lk.drag={x:e.clientX,y:e.clientY,yaw:POV.lk.yaw,pitch:POV.lk.pitch};el.setPointerCapture(e.pointerId);el.classList.add("pv-dragging")});
@@ -210,16 +210,36 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  const enc=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;if(!POV.lin){POV.lin=1;[POV.scene,POV.ov].forEach(o=>o.traverse(m=>{const mt=m.material;if(mt&&mt.color&&!mt.isShaderMaterial&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}}))}
  SKY.position.copy(POV.cam.position);_renderHud(POV.scene,POV.cam);
  renderer.clearDepth();POV.ovCam.aspect=Wd/Ht;POV.ovCam.updateProjectionMatrix();const ph=Wd<=760,sw=Math.sin(POV.bob*.5)*.012*POV.bobA;
- POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;POV.hL.position.set(-.19+sw,-.2-by*.6,-.52);POV.hL.rotation.set(.3,-.5,-.15);POV.hR.position.set(.2+sw,-.21-by*.6,-.54);POV.hR.rotation.set(.28,.5,.15);
+ POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;POV.hL.position.set(-.21+sw,-.235-by*.6,-.56);POV.hL.rotation.set(.2,-.25,.9);POV.hR.position.set(.22+sw,-.245-by*.6,-.58);POV.hR.rotation.set(.2,.25,-.9);
  POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;
  // mini-map: the real map, top-down, heading-up, around the astronaut
  const mm=POV.el&&POV.el.querySelector(".pv-mini");if(mm&&!mm.hidden){const r=mm.getBoundingClientRect(),hr2=host.getBoundingClientRect(),x=r.left-hr2.left,y=r.top-hr2.top,w=r.width,h=r.height;
   flight=null;vel=null;rangeTarget=null;spinning=false;CAM.lat=P.lat;CAM.lon=P.lon;CAM.range=(ph?2.2:3.2)/RM;CAM.tilt=0;CAM.heading=POV.yaw*D2R;applyCamera();camera.aspect=w/h;camera.updateProjectionMatrix();camera.updateMatrixWorld();
   atmU.C.value.set(0,0,0).applyMatrix4(camera.matrixWorldInverse);
   renderer.setScissorTest(true);renderer.setViewport(x,Ht-y-h,w,h);renderer.setScissor(x,Ht-y-h,w,h);renderer.setClearColor(0x06080f,1);renderer.clear();_renderHud(scene,camera);renderer.setScissorTest(false);renderer.setViewport(0,0,Wd,Ht)}
- povHud(P,a,now);return true}
+ povDrill();povDrillTick();povHud(P,a,now);return true}
+// ---- drills in 3D: a ribbon on the ground along the escape route, and a light beacon at the destination
+function povDrill(){const P=EM.plan,want=POV.scn&&P&&P.pts&&P.pts.length>1?P:null;if(want===POV.drillOf)return;POV.drillOf=want;
+ (POV.drill||[]).forEach(o=>{POV.scene.remove(o);o.geometry.dispose()});POV.drill=[];if(!want)return;
+ const col=want.scn==="storm"?0xf2b84b:0xff4b3a,pts=[];
+ for(let i=0;i<want.pts.length;i++){const q=pxz(want.pts[i].lat,want.pts[i].lon);if(i){const p0=pts[pts.length-1],L=Math.hypot(q.x-p0.x,q.z-p0.z),n=Math.ceil(L/6);for(let k=1;k<n;k++)pts.push({x:p0.x+(q.x-p0.x)*k/n,z:p0.z+(q.z-p0.z)*k/n})}pts.push(q)}
+ const pos=[],idx=[],w=.2;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],r=pts[Math.max(0,i-1)],dx=q.x-r.x,dz=q.z-r.z,L=Math.hypot(dx,dz)||1,nx=-dz/L*w,nz=dx/L*w,y=groundY(p.x,p.z)+.06;
+  pos.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);if(i){const b=(i-1)*2;idx.push(b,b+1,b+2,b+1,b+3,b+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ const rib=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-2}));rib.renderOrder=2;POV.scene.add(rib);POV.drill.push(rib);
+ const t=pxz(want.target.lat,want.target.lon),ty=groundY(t.x,t.z),bc=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,60,16,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+ bc.position.set(t.x,ty+30,t.z);POV.scene.add(bc);POV.drill.push(bc);POV.drillT={x:t.x,y:ty,z:t.z};
+ POV.drillRov=null;if(want.kind==="pickup"&&want.rover&&want.rover.length>1){const rp=want.rover.map(q=>pxz(q.lat,q.lon)),cum=[0];for(let i=1;i<rp.length;i++)cum.push(cum[i-1]+Math.hypot(rp[i].x-rp[i-1].x,rp[i].z-rp[i-1].z));
+  const wht=new THREE.MeshStandardMaterial({color:0xe6e1d8,roughness:.75}),gry=new THREE.MeshStandardMaterial({color:0x8d8a86,roughness:.6,metalness:.4});[wht,gry].forEach(m=>{m.color.convertSRGBToLinear()});
+  const rv=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.3,4.2),wht);body.position.y=1.5;const cab=new THREE.Mesh(new THREE.BoxGeometry(2.1,.9,1.6),gry);cab.position.set(0,2.5,-1.4);rv.add(body,cab);
+  for(let i=0;i<3;i++)for(const sd of[-1,1]){const wl=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.4,16),gry);wl.rotation.z=Math.PI/2;wl.position.set(sd*1.35,.55,-1.4+i*1.4);rv.add(wl)}
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshBasicMaterial({color:0x7dd3fc}));lamp.position.set(0,3.1,-1.4);rv.add(lamp);
+  POV.scene.add(rv);POV.drill.push(rv);POV.drillRov={g:rv,p:rp,cum,L:cum[cum.length-1]}}}
+function povDrillTick(){const R2=POV.drillRov,P=EM.plan;if(!R2||!P)return;const end=P.pts[P.pts.length-1].tm,f=EM.el>=end-.01?1:Math.max(0,Math.min(1,(EM.el-EMC.roverPrepMin)/Math.max(.01,P.tRover-EMC.roverPrepMin))),d=f*Math.max(0,R2.L-9);let i=1;while(i<R2.cum.length-1&&R2.cum[i]<d)i++;
+ const a=R2.p[i-1],b=R2.p[i],u=Math.max(0,Math.min(1,(d-R2.cum[i-1])/Math.max(1e-6,R2.cum[i]-R2.cum[i-1]))),x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
+ R2.g.position.set(x,groundY(x,z),z);R2.g.rotation.y=Math.atan2(-(b.x-a.x),-(b.z-a.z))}
 // ---- HUD numbers, states and the HAB marker
-function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps();
+function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps(),EP=EM.plan,drill=!!(POV.scn&&EP&&EP.pts&&EP.pts.length>1);
  const hdg=(POV.yaw+POV.lk.yaw+360)%360;POV.tape.style.transform=`translateX(${-(hdg+360)*4}px)`;pset("hdg",`${CARD[Math.round(hdg/45)%8]} [${String(Math.round(hdg)%360).padStart(3,"0")}°]`);
  const hp=POV.habP,dH=Math.hypot(hp.x-a.x,hp.z-a.z),bH=(Math.atan2(hp.x-a.x,-(hp.z-a.z))/D2R+360)%360,rel=angDiff(hdg,bH);
  el.querySelector(".pv-bm").style.transform=`translateX(${Math.max(-46,Math.min(46,rel))*4}px)`;el.querySelector(".pv-bm").classList.toggle("off",Math.abs(rel)>46);
@@ -227,19 +247,26 @@ function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps();
  const marg=tl-home;const eva=BUB.tMin||0,hr=R&&R.sunH?R.sunH(eva/60):W.start;
  // illustrative only (SIM): heart rate and CO2 rise with walking effort and drop at rest
  const eff=HUD.play?Math.min(1,.4+.6*Math.max(0,(POV.slope||0))):0;const hrv=Math.round(72+eff*38+Math.sin(now/2300)*2),co2=(.4+eff*1.1+(POV.scn==="leak"?.8:0)).toFixed(1);
- pset("o2",n0(o2)+"%");pset("tl",fmtH(tl));pset("rs",fmtH(W.res));pset("co2",co2+" mmHg");pset("hr",hrv+" bpm");pset("eva",hms(eva));
+ if(POV.scn==="leak"&&drill){const o2l=Math.max(0,EMC.sopMin-EM.el);pset("o2","backup "+Math.floor(o2l)+":"+String(Math.floor(o2l%1*60)).padStart(2,"0"))}else pset("o2",n0(o2)+"%");pset("tl",fmtH(tl));pset("rs",fmtH(W.res));pset("co2",co2+" mmHg");pset("hr",hrv+" bpm");pset("eva",hms(eva));
  pset("lt2",`${String(Math.floor(hr)).padStart(2,"0")}:${String(Math.floor(hr%1*60)).padStart(2,"0")}`);
- pset("bat",n0(bat)+"%");pset("h2o",n0(h2o)+"%");pset("home",fmtH(home));pset("bub",inside?"Inside safety bubble":"Outside safety bubble");
- pset("clk",HUD.play?(POV.speed>10?"Fast-forward "+SPEEDS.find(s=>s[0]===POV.speed)[1]:"Walking "+SPEEDS.find(s=>s[0]===POV.speed)[1]):"Paused");
+ pset("bat",n0(bat)+"%");pset("h2o",n0(h2o)+"%");pset("home",drill?Math.round(Math.max(0,EP.pts[EP.pts.length-1].tm-EM.el))+" min":fmtH(home));pset("bub",inside?"Inside safety bubble":"Outside safety bubble");
+ pset("clk",drill&&HUD.play?"Drill · "+SPEEDS.find(s=>s[0]===POV.speed)[1]:HUD.play?(POV.speed>10?"Fast-forward "+SPEEDS.find(s=>s[0]===POV.speed)[1]:"Walking "+SPEEDS.find(s=>s[0]===POV.speed)[1]):"Paused");
  el.querySelector(".pv-play").textContent=HUD.play?"Pause":"Walk ▶";
  // states: normal, caution (low reserve), critical (outside bubble, or a practice emergency)
- const scn=POV.scn,crit=!inside||scn==="leak"||scn==="solar"||scn==="storm",caut=!crit&&marg<W.res+.5;const state=crit?"crit":caut?"caut":"ok";
+ const scn=POV.scn,crit=!inside&&!scn||scn==="leak"||scn==="solar",caut=!crit&&(scn==="storm"||marg<W.res+.5);const state=crit?"crit":caut?"caut":"ok";
  if(state!==POV.state){POV.state=state;el.dataset.state=state}
  const AL={storm:["Alert: dust storm","Visibility dropping · return to HAB-01 by the safest path"],solar:["Alert: solar particle event","Radiation warning · return to HAB-01 for shelter"],leak:["Alert: suit leak","Life support emergency · return to HAB-01 immediately"]};
- const al=el.querySelector(".pv-alert");let at="",as="";if(AL[scn]){[at,as]=AL[scn];at+=" (simulated)"}else if(!inside){at="Outside safety bubble";as="Not enough left to get back with the reserve · turn back now"}
+ const al=el.querySelector(".pv-alert");let at="",as="";
+ if(drill){const end=EP.pts[EP.pts.length-1].tm,rem=Math.max(0,end-EM.el),done=EM.el>=end-.01,tgt=EP.target.label,mmss=m=>{m=Math.max(0,m);return Math.floor(m)+":"+String(Math.floor(m%1*60)).padStart(2,"0")};
+  if(scn==="leak"){const o2l=EMC.sopMin-EM.el;at=done?(o2l>=0?"Reached "+tgt+" · "+mmss(o2l)+" backup O₂ left":"Backup oxygen ran out "+mmss(-o2l)+" before "+tgt):"Suit leak · backup O₂ "+mmss(o2l);
+   as=done?"Simulated drill":(EP.kind==="pickup"?"Walk to the rover pickup · follow the red line · ":"Follow the red line to HAB-01 · ")+mmss(rem)+" to go";}
+  else if(scn==="storm"){at=done?"Back at HAB-01":"Dust storm · low visibility";as=done?"Simulated drill":"Follow the marked safe path home · "+mmss(rem)+" at storm pace";}
+  else{at=done?(EP.kind==="shelter"?"In terrain shelter · "+Math.round(EP.shelter.f*100)+"% of sky hidden":"Inside HAB-01"):"Solar storm warning";as=done?"Simulated drill":(EP.kind==="shelter"?"Get under the terrain · ":"Return to HAB-01 · ")+mmss(rem)+" to go · warning can be up to ~1 h"}
+  at+=" (simulated)";}
+ else if(AL[scn]){[at,as]=AL[scn];at+=" (simulated)"}else if(!inside){at="Outside safety bubble";as="Not enough left to get back with the reserve · turn back now"}
  al.hidden=!at;if(at){pset("at",at);pset("as",as)}
  pset("lt",crit?"Caution: "+(scn==="leak"?"O₂ supply":"return to base"):caut?"Caution: low reserve":"Life support");
- el.querySelector(".pv-l .pv-bar i").style.width=o2.toFixed(1)+"%";el.querySelector(".pv-r .pv-bar i").style.width=bat.toFixed(1)+"%";
+ el.querySelector(".pv-l .pv-bar i").style.width=(POV.scn==="leak"&&drill?Math.max(0,100*(1-EM.el/EMC.sopMin)):o2).toFixed(1)+"%";el.querySelector(".pv-r .pv-bar i").style.width=bat.toFixed(1)+"%";
  // HAB-01 marker pinned to the habitat
  const mk=el.querySelector(".pv-mark");_v.copy(hp).setY(hp.y+9).project(POV.cam);const Wd=renderer.domElement.clientWidth,Ht=renderer.domElement.clientHeight;
  let mx=(_v.x+1)/2*Wd,my=(1-_v.y)/2*Ht;const relH=angDiff(hdg,bH),behind=_v.z>1||Math.abs(relH)>80;if(behind){mx=relH>0?Wd-230:60;my=Ht*.36}const edge=behind||mx<60||mx>Wd-60;mx=Math.max(60,Math.min(Wd-230,mx));my=Math.max(130,Math.min(Ht-200,my));
@@ -256,7 +283,7 @@ renderer.render=function(sc,cam){if(cam!==camera||!HUD.on)return _renderPrev.cal
 screenOf=function(p,Wd,Hh){if(HUD.on&&!HUD.map)return{x:-999,y:-999,z:2};return _screenOfHud(p,Wd,Hh)};
 pickAt=function(cx,cy){if(HUD.on&&!HUD.map)return null;return _pickAtHud(cx,cy)};
 const _hudSetPrev=hudSet;
-hudSet=function(on){POV.lk.yaw=POV.lk.pitch=0;POV.yaw=null;POV.lastXZ=null;if(on){const s=document.querySelector(".simseg button.on");POV.scn=s&&s.dataset.q?(/dust/i.test(s.dataset.q)?"storm":/solar/i.test(s.dataset.q)?"solar":/leak/i.test(s.dataset.q)?"leak":""):"";povBuild();const sel=POV.el.querySelector(".pv-scn");sel.value=POV.scn;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2]}
+hudSet=function(on){POV.lk.yaw=POV.lk.pitch=0;POV.yaw=null;POV.lastXZ=null;if(on){const s=document.querySelector(".simseg button.on");POV.scn=EM.scn||(s?emScnOfQ(s.dataset.q):"");if(POV.scn!==EM.scn)emSet(POV.scn);povBuild();const sel=POV.el.querySelector(".pv-scn");sel.value=POV.scn;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2]}
  const wasOn=HUD.on;_hudSetPrev(on);if(!on){document.querySelector(".atlas")?.classList.remove("pov");if(POV.el)POV.el.hidden=true;resize();const P=wasOn&&hudPose();if(P){CAM.heading=0;flyTo(P.lat,P.lon,14/RM,45,0)}}};
 (function(){const b=$("b-hud");if(b){const nb=b.cloneNode(true);b.replaceWith(nb);nb.addEventListener("click",()=>hudSet(!HUD.on))}})();
 POV.gY=groundY;window._pov=POV;

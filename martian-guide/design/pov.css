@@ -13,8 +13,8 @@
 
 .pv-glare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 30% 18% at 22% 12%,rgba(255,255,255,.10),transparent 70%),linear-gradient(115deg,transparent 60%,rgba(255,255,255,.035) 66%,transparent 72%)}
 .pv-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 55%,rgba(255,40,20,.28) 100%)}
-.pov[data-state=crit] .pv-tint{opacity:1;animation:pvPulse 2.4s ease-in-out infinite}
-@keyframes pvPulse{50%{opacity:.55}}
+.pov[data-state=crit] .pv-tint{opacity:.5;animation:pvPulse 2.4s ease-in-out infinite}
+@keyframes pvPulse{50%{opacity:.3}}
 /* compass tape */
 .pv-cmp{position:absolute;left:50%;top:5.5%;width:min(560px,60vw);height:46px;transform:translateX(-50%);overflow:hidden;pointer-events:none;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
@@ -101,3 +101,9 @@
 .atlas.hud-on.hud-map .hud-back:not([hidden]){display:inline-flex!important;align-items:center;gap:6px;position:absolute;z-index:70;left:auto;right:96px;top:auto;bottom:64px;transform:none;
  padding:0 18px;min-height:40px;border-radius:999px;background:linear-gradient(180deg,#f08a50,#e87a3e)!important;color:#1a0d05!important;border:1px solid #f59e66!important;font:600 13px "Inter",sans-serif!important;box-shadow:0 8px 22px -8px rgba(232,122,62,.65)}
 @media(max-width:760px){.atlas.hud-on.hud-map .hud-back:not([hidden]){right:auto;left:50%;transform:translateX(-50%);bottom:96px}}
+/* emergency drill box in the Marswalk drawer */
+.em-box{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:linear-gradient(180deg,rgba(239,68,68,.10),rgba(239,68,68,.03))}
+.em-box.storm{border-color:rgba(242,184,75,.5);background:linear-gradient(180deg,rgba(242,184,75,.10),rgba(242,184,75,.03))}
+.em-box .em-h{display:flex;align-items:center;gap:8px;font:600 14px "Space Grotesk","Inter",sans-serif;color:#F8FAFC;margin-bottom:6px}
+.em-box p{font-size:13px;line-height:1.5;color:#CBD5E1;margin:6px 0}.em-box p b{color:#F8FAFC}
+.em-box .em-go{margin-top:6px;width:100%}

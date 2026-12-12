@@ -475,6 +475,23 @@ h2{font-size:23px}
 </aside>
 
 
+<style id="methods-css">
+/* Methods & model check tab */
+.mg-methods .mc-hd{border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.06);border-radius:10px;padding:12px 14px;margin:6px 0 12px}
+.mg-methods .mc-hd b{font:600 15px "Space Grotesk","Inter",sans-serif;color:#F8FAFC}.mg-methods .mc-hd p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#CBD5E1}
+.mc-leg{display:flex;gap:14px;font-size:11.5px;color:#94A3B8;margin:4px 0 8px}.mc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.mc-row{padding:10px 0;border-top:1px solid rgba(148,163,184,.14)}
+.mc-n{font-size:12.5px;color:#F8FAFC;margin-bottom:6px}.mc-n small{display:block;color:#94A3B8;font-size:11px;margin-top:2px}
+.mc-b{position:relative;height:20px;margin:3px 0;background:rgba(148,163,184,.07);border-radius:4px;overflow:hidden}
+.mc-b i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.mc-b span{position:relative;z-index:1;font:500 11.5px "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;line-height:20px;padding-left:8px;color:#F8FAFC;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.mc-b i.m,.mc-leg i.m{background:#E87A3E}.mc-b i.o,.mc-leg i.o{background:rgba(148,163,184,.45)}.mc-b i.n,.mc-leg i.n{background:#38BDF8}
+.mc-reg th{width:34%}.mc-reg td a,.mc-src a,.mc-n a{color:#38BDF8}
+.mc-src{padding-left:18px;font-size:12px;line-height:1.5;color:#CBD5E1}.mc-src li{margin:4px 0}.mc-src li:target{background:rgba(56,189,248,.12);outline:1px solid rgba(56,189,248,.4)}
+.ab-tabs{display:flex!important;flex-wrap:wrap;gap:4px}
+.linkbtn{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;color:#38BDF8!important;font:inherit!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;transform:none!important}
+
+</style>
 <style id="pov-css">
 /* Phase 2b helmet view (POV). States on .pov[data-state]: ok (pale cyan), caut (amber), crit (red) */
 .atlas.pov .top,.atlas.pov .panel,.atlas.pov .nav,.atlas.pov #hint,.atlas.pov .sitebar,.atlas.pov .status,.atlas.pov #sharp-load,.atlas.pov .rail,.atlas.pov .tabbar,
@@ -491,8 +508,8 @@ h2{font-size:23px}
 
 .pv-glare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 30% 18% at 22% 12%,rgba(255,255,255,.10),transparent 70%),linear-gradient(115deg,transparent 60%,rgba(255,255,255,.035) 66%,transparent 72%)}
 .pv-tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 55%,rgba(255,40,20,.28) 100%)}
-.pov[data-state=crit] .pv-tint{opacity:1;animation:pvPulse 2.4s ease-in-out infinite}
-@keyframes pvPulse{50%{opacity:.55}}
+.pov[data-state=crit] .pv-tint{opacity:.5;animation:pvPulse 2.4s ease-in-out infinite}
+@keyframes pvPulse{50%{opacity:.3}}
 /* compass tape */
 .pv-cmp{position:absolute;left:50%;top:5.5%;width:min(560px,60vw);height:46px;transform:translateX(-50%);overflow:hidden;pointer-events:none;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
@@ -579,6 +596,12 @@ h2{font-size:23px}
 .atlas.hud-on.hud-map .hud-back:not([hidden]){display:inline-flex!important;align-items:center;gap:6px;position:absolute;z-index:70;left:auto;right:96px;top:auto;bottom:64px;transform:none;
  padding:0 18px;min-height:40px;border-radius:999px;background:linear-gradient(180deg,#f08a50,#e87a3e)!important;color:#1a0d05!important;border:1px solid #f59e66!important;font:600 13px "Inter",sans-serif!important;box-shadow:0 8px 22px -8px rgba(232,122,62,.65)}
 @media(max-width:760px){.atlas.hud-on.hud-map .hud-back:not([hidden]){right:auto;left:50%;transform:translateX(-50%);bottom:96px}}
+/* emergency drill box in the Marswalk drawer */
+.em-box{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid rgba(239,68,68,.45);background:linear-gradient(180deg,rgba(239,68,68,.10),rgba(239,68,68,.03))}
+.em-box.storm{border-color:rgba(242,184,75,.5);background:linear-gradient(180deg,rgba(242,184,75,.10),rgba(242,184,75,.03))}
+.em-box .em-h{display:flex;align-items:center;gap:8px;font:600 14px "Space Grotesk","Inter",sans-serif;color:#F8FAFC;margin-bottom:6px}
+.em-box p{font-size:13px;line-height:1.5;color:#CBD5E1;margin:6px 0}.em-box p b{color:#F8FAFC}
+.em-box .em-go{margin-top:6px;width:100%}
 
 </style>
 <style id="hud-css">.hud{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;color:#F8FAFC;font-family:"Inter",system-ui,sans-serif;
@@ -648,12 +671,12 @@ button.hud-map{display:none}
       <label class="sl" for="a-rover"><span>Rover speed</span><input id="a-rover" type="range" min="3" max="15" step="1"><output id="a-rover-o"></output></label>
       <label class="sl" for="a-slope"><span>Slope limit</span><input id="a-slope" type="range" min="8" max="30" step="1"><output id="a-slope-o"></output></label>
       <label class="sl" for="a-body"><span>Astronaut mass</span><input id="a-body" type="range" min="50" max="110" step="1"><output id="a-body-o"></output></label>
-      <label class="sl" for="a-load"><span>Suit + pack mass</span><input id="a-load" type="range" min="20" max="90" step="1"><output id="a-load-o"></output></label>
+      <label class="sl" for="a-load"><span>Suit + pack mass</span><input id="a-load" type="range" min="20" max="150" step="1"><output id="a-load-o"></output></label>
       <label class="sl" for="a-suitW"><span>Suit electronics</span><input id="a-suitW" type="range" min="50" max="300" step="10"><output id="a-suitW-o"></output></label>
       <label class="sl" for="a-rovKWh"><span>Rover battery</span><input id="a-rovKWh" type="range" min="2" max="20" step=".1"><output id="a-rovKWh-o"></output></label>
     </div>
-    <p class="note">Resource estimates (simulated, for learning): effort uses the Pandolf load-carrying equation (Pandolf, Givoni &amp; Goldman, 1977) with its weight terms scaled to Mars gravity, and a terrain factor from how firm the ground looks in the thermal-inertia layer. Oxygen assumes 20.1 kJ of energy per litre of O₂. Cooling water assumes 80% of body heat is removed by sublimating water (2.83 MJ/kg). Suit O₂ and water capacity are sized for your suit-time setting at a moderate 350 W work rate. The 8.7 kWh rover battery default matches the Apollo Lunar Roving Vehicle's two 121 Ah, 36 V batteries; rover mass 900 kg, 70% drivetrain efficiency and 200 W electronics are guesses. None of these are real spacesuit or rover specifications.</p>
-    <p class="note">Why this walking model: Tobler's hiking function is a standard, well-tested formula for how slope changes human walking speed (fastest on a gentle downhill, slower up or down steep ground). Suits are stiff and heavy, so the default ×0.5 pace (about 2.5 km/h on the flat) is a deliberately cautious guess. Change it to test faster or slower crews. Rover speed is a flat cruise speed, and slopes steeper than your limit are walked. These are planning guesses, not suit or rover specifications.</p><p class="note">Path choices search the terrain between waypoints (20 m terrain at Jezero, 200 m in the other close-ups). <b>Safest terrain</b>: quickest route that stays under your slope limit. <b>Fastest</b>: quickest route, ignoring the slope limit. <b>Resource-saving</b>: uses the least suit oxygen and battery (and rover battery), avoiding steep and soft ground, while staying under the slope limit. <b>Straight line</b>: no search.</p>
+    <p class="note">Resource estimates (simulated, for learning): walking effort = the Pandolf load-carrying equation (1977) with its weight terms at Mars gravity, plus NASA's measured extra cost of moving in a pressurised suit (14 ml O₂ per minute per kg). Checked against NASA's suited walking tests: within about 16%. Suit supplies are sized for NASA's 1200 BTU/h (352 W) planetary EVA average; the default 104 kg suit + pack is NASA's recommended starting maximum for a Mars suit. <button type="button" class="linkbtn" onclick="window._methods&&window._methods()">Methods &amp; model check</button></p>
+    <p class="note">Why this walking model: Tobler's hiking function is a standard formula for how slope changes walking speed. The default ×0.5 pace (about 2.5 km/h on the flat) sits inside what NASA has observed for suited walking: 1.1–2.2 km/h on Apollo 15 and 2.7–3.6 km/h in NASA's 10 km Walkback test. Rover speed is a flat cruise speed; slopes steeper than your limit are walked.</p><p class="note">Path choices search the terrain between waypoints (20 m terrain at Jezero, 200 m in the other close-ups). <b>Safest terrain</b>: quickest route that stays under your slope limit. <b>Fastest</b>: quickest route, ignoring the slope limit. <b>Resource-saving</b>: uses the least suit oxygen and battery (and rover battery), avoiding steep and soft ground, while staying under the slope limit. <b>Straight line</b>: no search.</p>
   </details>
   <div class="row"><button id="w-undo">Undo point</button><button id="w-clear">Clear</button><button id="w-export">Copy EVA plan</button></div>
   <p class="warn">A concept planner. Terrain is 200 m resolution in the close-up areas and about 7 km elsewhere, so boulders, small scarps and sand ripples don't show. Scout any real route with high-resolution imagery first.</p>
@@ -1215,7 +1238,7 @@ const season=Ls=>["Northern spring","Northern summer","Northern autumn","Norther
 const SOL_H=24.6597; // one sol in Earth hours (24 h 39 min 35 s)
 
 // ---------- planner state
-const W=window._walkW={safe:true,rmode:"safe",body:75,load:50,suitW:150,rovKWh:8.7,pts:[],mode:"foot",ret:true,start:9,suit:8,res:1,pace:.5,rover:8,slope:15,date:null,preset:null,arm:false};
+const W=window._walkW={safe:true,rmode:"safe",body:75,load:104,suitW:150,rovKWh:8.7,pts:[],mode:"foot",ret:true,start:9,suit:8,res:1,pace:.5,rover:8,slope:15,date:null,preset:null,arm:false};
 window.walkOn=false;
 const PRESETS={
  jezero:{mode:"foot",ret:true,start:9,pts:[
@@ -1269,15 +1292,19 @@ function densify(poly){const o=[poly[0]];for(let i=1;i<poly.length;i++){const a=
 // oxygen: 20.1 kJ per litre O2 (mixed-diet energy equivalent), 1.429 g per litre
 // cooling water: all body heat assumed removed by sublimating water (2.83 MJ per kg)
 // rover: rolling resistance + climbing, drivetrain efficiency, constant electronics load
-const RES={gM:3.71/9.81,kJperL:20.1,gPerL:1.429,subl:2.83e6,heatFrac:.8,workW:350,stopW:250,roverKg:900,roverEff:.7,roverAuxW:200};
+// suitML: extra oxygen cost of moving in a pressurised suit, suited minus unsuited, 10-18 ml/min/kg, mean 14 (Ogilvie et al. 2026, NASA ICES-2026-127, from NASA suited tests)
+// workW: suit supplies sized for 1200 BTU/h (352 W) average, NASA planetary EVA sizing (ICES-2026-127 presentation); stopW: suited rest about 836 BTU/h (245 W) (NASA HS3, ICES 2023)
+const RES={gM:3.71/9.81,kJperL:20.1,gPerL:1.429,subl:2.83e6,heatFrac:.8,workW:350,stopW:250,roverKg:900,roverEff:.7,roverAuxW:200,suitML:14};
 const etaOf=ti=>ti==null?1.2:ti<.22?2.1:ti<.4?1.5:ti<.55?1.2:1.1;          // Pandolf terrain factor from relative firmness
 const crrOf=ti=>ti==null?.08:ti<.22?.18:ti<.4?.12:ti<.55?.08:.06;          // rover rolling resistance from firmness (assumption)
 let UK=1; // uncertainty multiplier on modelled energy (1 = central estimate)
-function metW(v,s,ti){const Wb=W.body,L=W.load,G=Math.max(0,s*100);return UK*(1.5*Wb)+UK*RES.gM*(2*(Wb+L)*(L/Wb)**2+etaOf(ti)*(Wb+L)*(1.5*v*v+.35*v*G))}
+// walking in a suit = Pandolf (weight terms at Mars gravity) + NASA-measured suit cost (14 ml O2/min per kg body, 20.1 J per ml O2)
+function metW(v,s,ti){const Wb=W.body,L=W.load,G=Math.max(0,s*100);return UK*(1.5*Wb)+UK*RES.gM*(2*(Wb+L)*(L/Wb)**2+etaOf(ti)*(Wb+L)*(1.5*v*v+.35*v*G))+UK*RES.suitML*Wb*RES.kJperL/60}
+window._mgModel={met:(Wb,L,v,gR,eta,suit)=>1.5*Wb+gR*(2*(Wb+L)*(L/Wb)**2+(eta||1)*(Wb+L)*1.5*v*v)+(suit?RES.suitML*Wb*RES.kJperL/60:0),RES,pace:()=>W.pace,tobler:s=>6*Math.exp(-3.5*Math.abs(s+.05))};
 const o2g=(M,h)=>M*h*3600/(RES.kJperL*1000)*RES.gPerL, h2og=(M,h)=>RES.heatFrac*M*h*3600/RES.subl*1000;
 function caps(){const h=W.suit;return{o2:o2g(RES.workW,h),h2o:h2og(RES.workW,h),bat:W.suitW*h,rov:W.rovKWh*1000}}
 // one step of the route: returns resources used {o2 g, h2o g, bat Wh, rov Wh, M W}
-function stepRes(dkKm,dtH,s,ti,riding){if(riding){const v=dkKm*1000/(dtH*3600),P=RES.roverKg*3.71*(crrOf(ti)+Math.max(0,Math.sin(Math.atan(s))))*v/RES.roverEff*UK+RES.roverAuxW,M=1.5*W.body+20;
+function stepRes(dkKm,dtH,s,ti,riding){if(riding){const v=dkKm*1000/(dtH*3600),P=RES.roverKg*3.71*(crrOf(ti)+Math.max(0,Math.sin(Math.atan(s))))*v/RES.roverEff*UK+RES.roverAuxW,M=RES.stopW;
   return{o2:o2g(M,dtH),h2o:h2og(M,dtH),bat:W.suitW*dtH,rov:P*dtH,M}}
  const v=dkKm*1000/(dtH*3600),M=metW(v,s,ti);return{o2:o2g(M,dtH),h2o:h2og(M,dtH),bat:W.suitW*dtH,rov:0,M}}
 const isRiding=s=>W.mode==="rover"&&Math.atan(Math.abs(s))/D2R<=W.slope;
@@ -1777,6 +1804,98 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&HUD.on&&!e.defaultPrevented)
 // closing the planner closes the suit view
 new MutationObserver(()=>{if(HUD.on&&$("walk").hidden)hudSet(false)}).observe($("walk"),{attributes:true,attributeFilter:["hidden"]});
 // <pov>
+// ---------- Phases 1b/1c: emergency responses from the astronaut's current point on the walk
+// leak : backup oxygen only (NASA EMU Secondary Oxygen Pack: 30-minute emergency supply). Fastest way home; if that takes
+//        longer, the soonest meeting point with a rover driving out from base (slopes under the rover limit).
+// storm: dust storms on Mars cannot blow people over (NASA: winds top out near 60 mph in very thin air); the risk is poor
+//        visibility. Safest way home under the slope limit at a reduced walking speed (assumption, labelled).
+// solar: solar particle storms can arrive with up to about an hour of warning (NASA SOHO method) or much less.
+//        Nearby spots where terrain blocks the most sky (computed from the elevation data) vs. getting back to base.
+const EMC={sopMin:30,roverPrepMin:10,stormSpeed:.6,spaWarnMin:60};   // sop cited; the other three are assumptions (shown as such)
+const EM={scn:"",plan:null,el:0,key:"",gl:[],pov:[]};
+function emScnOfQ(q){return !q?"":/leak/i.test(q)?"leak":/dust/i.test(q)?"storm":/solar/i.test(q)?"solar":""}
+// time-only Dijkstra on the bubble grid, with predecessors. reverse: cost of walking from each cell TO the source.
+function emSearch(G,src,o){const{n,N,cell,Z}=G,t=new Float32Array(N).fill(Infinity),pr=new Int32Array(N).fill(-1),done=new Uint8Array(N);if(src<0)return{t,pr};
+ const hp=[],hf=[],push=(k,v)=>{hp.push(k);hf.push(v);let i=hp.length-1;while(i>0){const p=(i-1)>>1;if(hf[p]<=hf[i])break;[hp[p],hp[i]]=[hp[i],hp[p]];[hf[p],hf[i]]=[hf[i],hf[p]];i=p}},
+ pop=()=>{const k=hp[0],lk=hp.pop(),lf=hf.pop();if(hp.length){hp[0]=lk;hf[0]=lf;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hp.length&&hf[l]<hf[m])m=l;if(r<hp.length&&hf[r]<hf[m])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];[hf[m],hf[i]]=[hf[i],hf[m]];i=m}}return k};
+ t[src]=0;push(src,0);
+ while(hp.length){const k=pop();if(done[k])continue;done[k]=1;const x=k%n,y=(k/n)|0;
+  for(const[dx,dy]of NB){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=n||yy>=n)continue;const q=yy*n+xx;if(done[q])continue;
+   const dk=Math.hypot(dx,dy)*cell,s=(o.reverse?Z[k]-Z[q]:Z[q]-Z[k])/(dk*1000),ang=Math.atan(Math.abs(s))/D2R;
+   if((o.rover||o.limit)&&ang>W.slope)continue;
+   const v=o.rover?W.rover:speedOf(s,"foot")*(o.k||1),nt=t[k]+dk/v;if(nt<t[q]){t[q]=nt;pr[q]=k;push(q,nt)}}}
+ return{t,pr}}
+const emChain=(pr,a,stop)=>{const c=[a];let k=a,g=0;while(k!==stop&&pr[k]>=0&&g++<5000){k=pr[k];c.push(k)}return c};
+// timed points along a chain of cells (walking forward from first to last)
+function emTimed(G,cells,k){const P=[];let tm=0;for(let i=0;i<cells.length;i++){const c=cells[i];if(i){const p=cells[i-1],dk=dist(G.LA[p],G.LO[p],G.LA[c],G.LO[c]),s=(G.Z[c]-G.Z[p])/(Math.max(1e-6,dk)*1000);tm+=dk/(speedOf(s,"foot")*(k||1))*60}P.push({lat:G.LA[c],lon:G.LO[c],tm})}return P}
+// fraction of the sky hidden by terrain at a point (mean sine of the horizon angle in 16 directions, out to 800 m)
+function emSkyBlock(lat,lon){const z0=elev(lat,lon)+1.7,cs=Math.cos(lat*D2R);let s=0;
+ for(let a=0;a<16;a++){const az=a*Math.PI/8,dx=Math.sin(az),dy=Math.cos(az);let h=0;
+  for(let d=30;d<=800;d+=d<200?30:60){const la=lat+dy*d/1000/KMD,lo=lon+dx*d/1000/(cs*KMD),e=elev(la,lo);const ang=Math.atan2(e-z0,d);if(ang>h)h=ang}s+=Math.sin(h)}
+ return s/16}
+function emPlan(scn){const B=BUB.res||(BUB.res=bubCompute());const G=BUB.grid;if(!scn||!G||!W.pts.length)return null;
+ const{pos,left}=bubLeft(),a=G.id(pos.lat,pos.lon),b=G.id(G.base.lat,G.base.lon);if(a<0||b<0)return{scn,pos,out:true};
+ const leftMin=Math.max(0,(left?left.t:W.suit-W.res)*60);
+ if(scn==="leak"){const H=emSearch(G,b,{reverse:true}),tHome=H.t[a]*60,home=emTimed(G,emChain(H.pr,a,b));
+  let plan={scn,pos,budget:EMC.sopMin,target:{lat:G.base.lat,lon:G.base.lon,label:"HAB-01"},pts:home,tGoal:tHome,kind:"home",tHome};
+  if(tHome>EMC.sopMin){const A=emSearch(G,a,{}),Rv=emSearch(G,b,{rover:true});let best=-1,bt=Infinity;
+   for(let k=0;k<G.N;k++){if(!isFinite(A.t[k])||!isFinite(Rv.t[k]))continue;const m=Math.max(A.t[k]*60,Rv.t[k]*60+EMC.roverPrepMin);if(m<bt){bt=m;best=k}}
+   if(best>=0&&bt<tHome){plan.kind="pickup";plan.tGoal=bt;plan.pts=emTimed(G,emChain(A.pr,best,a).reverse());plan.tWalk=A.t[best]*60;plan.tRover=Rv.t[best]*60+EMC.roverPrepMin;
+    plan.rover=emTimed(G,emChain(Rv.pr,best,b).reverse());plan.target={lat:G.LA[best],lon:G.LO[best],label:"Rover pickup"}}}
+  plan.ok=plan.tGoal<=EMC.sopMin;return plan}
+ if(scn==="storm"){const H=emSearch(G,b,{reverse:true,limit:true,k:EMC.stormSpeed}),t=H.t[a]*60;const ok=isFinite(t);
+  return{scn,pos,kind:"home",budget:leftMin,tGoal:t,ok:ok&&t<=leftMin,pts:ok?emTimed(G,emChain(H.pr,a,b),EMC.stormSpeed):[],target:{lat:G.base.lat,lon:G.base.lon,label:"HAB-01"}}}
+ if(scn==="solar"){const H=emSearch(G,b,{reverse:true}),tHome=H.t[a]*60,A=emSearch(G,a,{});
+  // candidates: grid cells reachable within the warning time, scored by sky hidden; refine on the 20 m terrain where it exists
+  const cand=[];for(let k=0;k<G.N;k++){const tk=A.t[k]*60;if(tk<=EMC.spaWarnMin)cand.push([k,tk])}
+  cand.sort((x,y)=>x[1]-y[1]);const lim=cand.slice(0,900);let best=null;
+  for(const[k,tk]of lim){const f=emSkyBlock(G.LA[k],G.LO[k]);const sc=f-tk/600;if(!best||sc>best.sc)best={k,tk,f,sc}}
+  const here=emSkyBlock(pos.lat,pos.lon);
+  const goHome=tHome<=EMC.spaWarnMin&&(!best||tHome<=best.tk+15);
+  if(goHome||!best)return{scn,pos,kind:"home",budget:EMC.spaWarnMin,tGoal:tHome,ok:tHome<=EMC.spaWarnMin,pts:emTimed(G,emChain(H.pr,a,b)),target:{lat:G.base.lat,lon:G.base.lon,label:"HAB-01"},here,shelter:best,tHome};
+  return{scn,pos,kind:"shelter",budget:EMC.spaWarnMin,tGoal:best.tk,ok:best.tk<=EMC.spaWarnMin,pts:emTimed(G,emChain(A.pr,best.k,a).reverse()),target:{lat:G.LA[best.k],lon:G.LO[best.k],label:"Shelter"},here,shelter:best,tHome}}
+ return null}
+// ---- drawing on the globe: escape route (red), rover route (cyan dashes), target ring
+const emMat={leak:new THREE.LineBasicMaterial({color:0xff4b3a,transparent:true,opacity:.95,depthTest:false}),storm:new THREE.LineBasicMaterial({color:0xf2b84b,transparent:true,opacity:.95,depthTest:false}),
+ solar:new THREE.LineBasicMaterial({color:0xff4b3a,transparent:true,opacity:.95,depthTest:false}),rov:new THREE.LineDashedMaterial({color:0x38bdf8,dashSize:.00006,gapSize:.00004,depthTest:false,transparent:true})};
+function emGlobe(){EM.gl.forEach(o=>{scene.remove(o);o.geometry.dispose()});EM.gl=[];const P=EM.plan;if(!P||!P.pts||P.pts.length<2)return;
+ const line=(pts,m)=>{const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>posOf(p.lat,p.lon,.00003)));const L=new THREE.Line(g,m);L.renderOrder=9;L.frustumCulled=false;if(m.isLineDashedMaterial)L.computeLineDistances();scene.add(L);EM.gl.push(L)};
+ line(P.pts,emMat[P.scn]);if(P.rover&&P.rover.length>1)line(P.rover,emMat.rov);
+ const c=P.target,ring=[];for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;ring.push({lat:c.lat+Math.sin(a)*.12/KMD,lon:c.lon+Math.cos(a)*.12/(Math.cos(c.lat*D2R)*KMD)})}line(ring,emMat[P.scn])}
+// ---- panel in the Marswalk drawer (under the safety bubble)
+const fmtM=m=>!isFinite(m)?"no safe way":m<1?"under 1 min":Math.round(m)+" min";
+function emPanel(){let box=$("w-em");const host=$("w-bub");if(!host)return;if(!box){box=document.createElement("div");box.id="w-em";host.appendChild(box)}
+ const P=EM.plan;if(!EM.scn||!P){box.hidden=true;box.innerHTML="";return}box.hidden=false;
+ const head={leak:"Suit leak drill",storm:"Dust storm drill",solar:"Solar storm drill"}[P.scn];
+ if(P.out){box.innerHTML=`<div class="em-box ${P.scn}"><b>${head}</b><p>Too far from base for the model's area.</p></div>`;return}
+ let body="";
+ if(P.scn==="leak"){body=`<p><b>Backup oxygen: ${EMC.sopMin} min</b> (NASA suit's secondary oxygen pack). Fastest walk home from here: <b>${fmtM(P.tHome)}</b>.</p>`+
+   (P.kind==="pickup"?`<p>Too far to walk back. <b>Meet the rover</b>: you walk ${fmtM(P.tWalk)}, the rover needs ${fmtM(P.tRover)} (incl. ${EMC.roverPrepMin} min to get going, assumed) on slopes under ${W.slope}°.</p>`:"")+
+   `<p class="verdict ${P.ok?"go":"bad nogo"}"><b>${P.ok?"Survivable":"Not survivable"}</b> ${P.ok?`with ${fmtM(EMC.sopMin-P.tGoal)} of backup oxygen to spare.`:`: help arrives ${fmtM(P.tGoal-EMC.sopMin)} after the backup oxygen runs out. Plan the walk so a leak here stays survivable (shorter, or with a rover).`}</p>`}
+ if(P.scn==="storm")body=`<p>Mars dust storms can't blow you over (the air is about 1% as dense as Earth's), but you can't see far. Safest way home under your ${W.slope}° slope limit, walking at ${Math.round(EMC.stormSpeed*100)}% speed (assumed for low visibility): <b>${fmtM(P.tGoal)}</b>.</p>`+
+   `<p class="verdict ${P.ok?"go":"bad nogo"}"><b>${P.ok?"Get home with suit time to spare":"Not enough suit time"}</b>: ${fmtM(P.budget)} left before the reserve.</p>`;
+ if(P.scn==="solar")body=`<p>Solar particle storms can arrive with up to about an hour of warning, sometimes much less. Terrain here hides <b>${Math.round((P.here||0)*100)}%</b> of the sky.</p>`+
+   (P.kind==="shelter"?`<p>Base is ${fmtM(P.tHome)} away. Nearest good shelter: <b>${fmtM(P.tGoal)}</b> away, hides <b>${Math.round(P.shelter.f*100)}%</b> of the sky.</p>`:`<p>Head for base: <b>${fmtM(P.tGoal)}</b>${P.shelter?` (best terrain shelter nearby hides only ${Math.round(P.shelter.f*100)}% of the sky)`:""}.</p>`)+
+   `<p class="verdict ${P.ok?"go":"bad nogo"}"><b>${P.ok?"Reachable within an hour":"More than an hour away"}</b></p>`;
+ box.innerHTML=`<div class="em-box ${P.scn}"><b class="em-h">${head} <span class="simtag">SIMULATED</span></b>${body}
+  <p class="note"><span class="simtag">MODEL</span> Fastest route on the planner's terrain grid from where the astronaut is on the walk (move the slider). ${P.scn==="solar"?"Sky hidden = average of the terrain horizon in 16 directions out to 800 m; how much dose it saves is not modelled.":P.scn==="leak"?"Backup oxygen time: NASA EMU fact sheet. Rover start-up time is an assumption.":"Storm walking speed is an assumption."}</p>
+  <button type="button" class="btn-primary em-go">Walk it in the helmet view</button></div>`;
+ box.querySelector(".em-go").onclick=()=>{EM.el=0;hudSet(true);setTimeout(()=>{if(window._pov){window._pov.scn=EM.scn;const s=document.querySelector(".pv-scn");if(s)s.value=EM.scn}},50)}}
+function emUpdate(force){const scn=EM.scn;if(!scn){EM.plan=null;emGlobe();emPanel();return}
+ const key=[scn,BUB.key,BUB.tMin,W.slope,W.rover].join("|");if(!force&&key===EM.key&&EM.plan)return;EM.key=key;
+ try{EM.plan=emPlan(scn)}catch(e){EM.plan=null}EM.el=0;emGlobe();emPanel()}
+function emSet(scn){if(scn===EM.scn)return;EM.scn=scn;EM.el=0;EM.key="";emUpdate(true);if(window._pov)window._pov.scn=scn}
+// keep in step with the header Simulate menu and with the drawer's walk slider
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".simseg button[data-q]");if(b)setTimeout(()=>emSet(emScnOfQ(b.dataset.q)),0)},true);
+const _bubRefreshEm=bubRefresh;bubRefresh=function(){_bubRefreshEm();if(EM.scn&&!(HUD.on&&HUD.play&&EM.el>0))emUpdate(false);else emPanel()};
+// helmet view: while a drill is on, Walk follows the escape route and the clock counts the drill's minutes
+const _hudPoseEm=hudPose;hudPose=function(){const P=EM.plan;if(HUD.on&&EM.scn&&P&&P.pts&&P.pts.length>1){const T=EM.el;let i=0;while(i<P.pts.length-2&&P.pts[i+1].tm<=T)i++;
+  const a=P.pts[i],b=P.pts[i+1],f=Math.max(0,Math.min(1,(T-a.tm)/Math.max(1e-6,b.tm-a.tm)));const c=P.pts[Math.min(P.pts.length-1,i+2)];
+  return{lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f,next:f>.7?c:b}}return _hudPoseEm()};
+const _hudTickEm=hudTick;hudTick=function(now){const P=EM.plan;if(EM.scn&&P&&P.pts&&P.pts.length>1){if(!HUD.play||!HUD.on)return;if(!HUD.lastT)HUD.lastT=now;const dt=(now-HUD.lastT)/1000;HUD.lastT=now;
+  const end=P.pts[P.pts.length-1].tm;EM.el=Math.min(end,EM.el+dt*HUD.speed);if(EM.el>=end){HUD.play=false;return}requestAnimationFrame(hudTick);return}return _hudTickEm(now)};
+window._em=EM;window._emSet=emSet;
+
 // ---------- Phase 2b: helmet view (astronaut POV). Replaces the split screen with a full-screen visor:
 // its own close-up 3D scene in metres around the astronaut (ground shape = the same elevation data as the planner,
 // ground colour tinted from the Viking colour mosaic), a corner mini-map (the real map, heading-up), and a visor HUD.
@@ -1895,7 +2014,7 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
  function hand(side){const g=new THREE.Group(),A=.95;
   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.062,.078,.55,20),fab);arm.rotation.x=Math.PI/2+A;arm.position.set(0,-Math.sin(A)*.27,Math.cos(A)*.27);g.add(arm);
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.071,.017,10,24),dark);cuff.rotation.x=A;cuff.position.set(0,-Math.sin(A)*.02,Math.cos(A)*.02);g.add(cuff);
-  const hd=new THREE.Group();hd.rotation.x=-.12;g.add(hd);
+  const hd=new THREE.Group();hd.rotation.x=-.2;g.add(hd);g.userData.hd=hd;
   const palm=new THREE.Mesh(new THREE.SphereGeometry(.058,20,14),glv);palm.scale.set(1.08,.55,1.3);palm.position.z=-.06;hd.add(palm);
   for(let f=0;f<4;f++){const fg=new THREE.Group(),L1=.05-.004*Math.abs(f-1.5),seg1=new THREE.Mesh(new THREE.CylinderGeometry(.0128,.014,L1,10),glv),seg2=new THREE.Mesh(new THREE.CylinderGeometry(.0115,.0128,.04,10),glv),tip=new THREE.Mesh(new THREE.SphereGeometry(.0116,10,8),glv);
    seg1.rotation.x=Math.PI/2;seg1.position.z=-L1/2;const k2=new THREE.Group();k2.position.z=-L1;k2.rotation.x=-.45;seg2.rotation.x=Math.PI/2;seg2.position.z=-.02;tip.position.z=-.04;k2.add(seg2,tip);fg.add(seg1,k2);
@@ -1904,7 +2023,7 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
   th.position.set(.05*side,-.012,-.07);th.rotation.set(-.2,side*.7,0);hd.add(th);
   if(side<0){const d=new THREE.Mesh(new THREE.BoxGeometry(.075,.022,.06),dark);d.position.set(0,-Math.sin(A)*.11+.075,Math.cos(A)*.11);d.rotation.x=A;g.add(d);const sc=new THREE.Mesh(new THREE.PlaneGeometry(.062,.046),scr);sc.rotation.x=A-Math.PI/2;sc.position.set(0,-Math.sin(A)*.11+.087,Math.cos(A)*.11+.006);g.add(sc)}
   return g}
- POV.hL=hand(-1);POV.hR=hand(1);POV.hL.scale.setScalar(.8);POV.hR.scale.setScalar(.8);o.add(POV.hL,POV.hR)})();
+ POV.hL=hand(-1);POV.hR=hand(1);POV.hL.scale.setScalar(.72);POV.hR.scale.setScalar(.72);o.add(POV.hL,POV.hR)})();
 // ---- sun position (real: elevation from the planner's sun model, azimuth from the same hour angle)
 function sunDir(lat,dec,hr){const H=(hr-12)*15*D2R,phi=lat*D2R,de=dec*D2R;const el=Math.asin(Math.sin(phi)*Math.sin(de)+Math.cos(phi)*Math.cos(de)*Math.cos(H));
  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(de)*Math.cos(phi))+Math.PI;return{el:el/D2R,v:new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}}
@@ -1944,9 +2063,9 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
  (document.querySelector(".atlas")||document.body).appendChild(el);POV.el=el;POV.tape=el.querySelector(".pv-tape");
  el.querySelector(".pv-x").onclick=()=>hudSet(false);
  el.querySelector(".pv-map").onclick=()=>{HUD.map=true;document.querySelector(".atlas")?.classList.add("hud-map");hudMapBtn();const hb=$("hud-back");if(hb)hb.textContent="Back to helmet view"};
- el.querySelector(".pv-play").onclick=()=>{const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)};
+ el.querySelector(".pv-play").onclick=()=>{const EP=EM.plan;if(EM.scn&&EP&&EP.pts&&EP.pts.length>1){if(!HUD.play&&EM.el>=EP.pts[EP.pts.length-1].tm-.01)EM.el=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick);return}const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)};
  el.querySelectorAll(".pv-seg button").forEach(b=>b.onclick=()=>{POV.speed=+b.dataset.s;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2];el.querySelectorAll(".pv-seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
- el.querySelector(".pv-scn").onchange=e=>{POV.scn=e.target.value};
+ el.querySelector(".pv-scn").onchange=e=>{POV.scn=e.target.value;HUD.play=false;emSet(e.target.value)};
  const inf=el.querySelector(".pv-info"),real=el.querySelector(".pv-real");inf.onclick=()=>{real.hidden=!real.hidden;inf.setAttribute("aria-expanded",String(!real.hidden))};
  // drag to look around; it eases back to the walking direction after a few seconds
  el.addEventListener("pointerdown",e=>{if(e.target.closest("button,select,.pv-real,.pv-mini"))return;POV.lk.drag={x:e.clientX,y:e.clientY,yaw:POV.lk.yaw,pitch:POV.lk.pitch};el.setPointerCapture(e.pointerId);el.classList.add("pv-dragging")});
@@ -1989,16 +2108,36 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  const enc=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;if(!POV.lin){POV.lin=1;[POV.scene,POV.ov].forEach(o=>o.traverse(m=>{const mt=m.material;if(mt&&mt.color&&!mt.isShaderMaterial&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}}))}
  SKY.position.copy(POV.cam.position);_renderHud(POV.scene,POV.cam);
  renderer.clearDepth();POV.ovCam.aspect=Wd/Ht;POV.ovCam.updateProjectionMatrix();const ph=Wd<=760,sw=Math.sin(POV.bob*.5)*.012*POV.bobA;
- POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;POV.hL.position.set(-.19+sw,-.2-by*.6,-.52);POV.hL.rotation.set(.3,-.5,-.15);POV.hR.position.set(.2+sw,-.21-by*.6,-.54);POV.hR.rotation.set(.28,.5,.15);
+ POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;POV.hL.position.set(-.21+sw,-.235-by*.6,-.56);POV.hL.rotation.set(.2,-.25,.9);POV.hR.position.set(.22+sw,-.245-by*.6,-.58);POV.hR.rotation.set(.2,.25,-.9);
  POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;
  // mini-map: the real map, top-down, heading-up, around the astronaut
  const mm=POV.el&&POV.el.querySelector(".pv-mini");if(mm&&!mm.hidden){const r=mm.getBoundingClientRect(),hr2=host.getBoundingClientRect(),x=r.left-hr2.left,y=r.top-hr2.top,w=r.width,h=r.height;
   flight=null;vel=null;rangeTarget=null;spinning=false;CAM.lat=P.lat;CAM.lon=P.lon;CAM.range=(ph?2.2:3.2)/RM;CAM.tilt=0;CAM.heading=POV.yaw*D2R;applyCamera();camera.aspect=w/h;camera.updateProjectionMatrix();camera.updateMatrixWorld();
   atmU.C.value.set(0,0,0).applyMatrix4(camera.matrixWorldInverse);
   renderer.setScissorTest(true);renderer.setViewport(x,Ht-y-h,w,h);renderer.setScissor(x,Ht-y-h,w,h);renderer.setClearColor(0x06080f,1);renderer.clear();_renderHud(scene,camera);renderer.setScissorTest(false);renderer.setViewport(0,0,Wd,Ht)}
- povHud(P,a,now);return true}
+ povDrill();povDrillTick();povHud(P,a,now);return true}
+// ---- drills in 3D: a ribbon on the ground along the escape route, and a light beacon at the destination
+function povDrill(){const P=EM.plan,want=POV.scn&&P&&P.pts&&P.pts.length>1?P:null;if(want===POV.drillOf)return;POV.drillOf=want;
+ (POV.drill||[]).forEach(o=>{POV.scene.remove(o);o.geometry.dispose()});POV.drill=[];if(!want)return;
+ const col=want.scn==="storm"?0xf2b84b:0xff4b3a,pts=[];
+ for(let i=0;i<want.pts.length;i++){const q=pxz(want.pts[i].lat,want.pts[i].lon);if(i){const p0=pts[pts.length-1],L=Math.hypot(q.x-p0.x,q.z-p0.z),n=Math.ceil(L/6);for(let k=1;k<n;k++)pts.push({x:p0.x+(q.x-p0.x)*k/n,z:p0.z+(q.z-p0.z)*k/n})}pts.push(q)}
+ const pos=[],idx=[],w=.2;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],r=pts[Math.max(0,i-1)],dx=q.x-r.x,dz=q.z-r.z,L=Math.hypot(dx,dz)||1,nx=-dz/L*w,nz=dx/L*w,y=groundY(p.x,p.z)+.06;
+  pos.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);if(i){const b=(i-1)*2;idx.push(b,b+1,b+2,b+1,b+3,b+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ const rib=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-2}));rib.renderOrder=2;POV.scene.add(rib);POV.drill.push(rib);
+ const t=pxz(want.target.lat,want.target.lon),ty=groundY(t.x,t.z),bc=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,60,16,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+ bc.position.set(t.x,ty+30,t.z);POV.scene.add(bc);POV.drill.push(bc);POV.drillT={x:t.x,y:ty,z:t.z};
+ POV.drillRov=null;if(want.kind==="pickup"&&want.rover&&want.rover.length>1){const rp=want.rover.map(q=>pxz(q.lat,q.lon)),cum=[0];for(let i=1;i<rp.length;i++)cum.push(cum[i-1]+Math.hypot(rp[i].x-rp[i-1].x,rp[i].z-rp[i-1].z));
+  const wht=new THREE.MeshStandardMaterial({color:0xe6e1d8,roughness:.75}),gry=new THREE.MeshStandardMaterial({color:0x8d8a86,roughness:.6,metalness:.4});[wht,gry].forEach(m=>{m.color.convertSRGBToLinear()});
+  const rv=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.3,4.2),wht);body.position.y=1.5;const cab=new THREE.Mesh(new THREE.BoxGeometry(2.1,.9,1.6),gry);cab.position.set(0,2.5,-1.4);rv.add(body,cab);
+  for(let i=0;i<3;i++)for(const sd of[-1,1]){const wl=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.4,16),gry);wl.rotation.z=Math.PI/2;wl.position.set(sd*1.35,.55,-1.4+i*1.4);rv.add(wl)}
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),new THREE.MeshBasicMaterial({color:0x7dd3fc}));lamp.position.set(0,3.1,-1.4);rv.add(lamp);
+  POV.scene.add(rv);POV.drill.push(rv);POV.drillRov={g:rv,p:rp,cum,L:cum[cum.length-1]}}}
+function povDrillTick(){const R2=POV.drillRov,P=EM.plan;if(!R2||!P)return;const end=P.pts[P.pts.length-1].tm,f=EM.el>=end-.01?1:Math.max(0,Math.min(1,(EM.el-EMC.roverPrepMin)/Math.max(.01,P.tRover-EMC.roverPrepMin))),d=f*Math.max(0,R2.L-9);let i=1;while(i<R2.cum.length-1&&R2.cum[i]<d)i++;
+ const a=R2.p[i-1],b=R2.p[i],u=Math.max(0,Math.min(1,(d-R2.cum[i-1])/Math.max(1e-6,R2.cum[i]-R2.cum[i-1]))),x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
+ R2.g.position.set(x,groundY(x,z),z);R2.g.rotation.y=Math.atan2(-(b.x-a.x),-(b.z-a.z))}
 // ---- HUD numbers, states and the HAB marker
-function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps();
+function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps(),EP=EM.plan,drill=!!(POV.scn&&EP&&EP.pts&&EP.pts.length>1);
  const hdg=(POV.yaw+POV.lk.yaw+360)%360;POV.tape.style.transform=`translateX(${-(hdg+360)*4}px)`;pset("hdg",`${CARD[Math.round(hdg/45)%8]} [${String(Math.round(hdg)%360).padStart(3,"0")}°]`);
  const hp=POV.habP,dH=Math.hypot(hp.x-a.x,hp.z-a.z),bH=(Math.atan2(hp.x-a.x,-(hp.z-a.z))/D2R+360)%360,rel=angDiff(hdg,bH);
  el.querySelector(".pv-bm").style.transform=`translateX(${Math.max(-46,Math.min(46,rel))*4}px)`;el.querySelector(".pv-bm").classList.toggle("off",Math.abs(rel)>46);
@@ -2006,19 +2145,26 @@ function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps();
  const marg=tl-home;const eva=BUB.tMin||0,hr=R&&R.sunH?R.sunH(eva/60):W.start;
  // illustrative only (SIM): heart rate and CO2 rise with walking effort and drop at rest
  const eff=HUD.play?Math.min(1,.4+.6*Math.max(0,(POV.slope||0))):0;const hrv=Math.round(72+eff*38+Math.sin(now/2300)*2),co2=(.4+eff*1.1+(POV.scn==="leak"?.8:0)).toFixed(1);
- pset("o2",n0(o2)+"%");pset("tl",fmtH(tl));pset("rs",fmtH(W.res));pset("co2",co2+" mmHg");pset("hr",hrv+" bpm");pset("eva",hms(eva));
+ if(POV.scn==="leak"&&drill){const o2l=Math.max(0,EMC.sopMin-EM.el);pset("o2","backup "+Math.floor(o2l)+":"+String(Math.floor(o2l%1*60)).padStart(2,"0"))}else pset("o2",n0(o2)+"%");pset("tl",fmtH(tl));pset("rs",fmtH(W.res));pset("co2",co2+" mmHg");pset("hr",hrv+" bpm");pset("eva",hms(eva));
  pset("lt2",`${String(Math.floor(hr)).padStart(2,"0")}:${String(Math.floor(hr%1*60)).padStart(2,"0")}`);
- pset("bat",n0(bat)+"%");pset("h2o",n0(h2o)+"%");pset("home",fmtH(home));pset("bub",inside?"Inside safety bubble":"Outside safety bubble");
- pset("clk",HUD.play?(POV.speed>10?"Fast-forward "+SPEEDS.find(s=>s[0]===POV.speed)[1]:"Walking "+SPEEDS.find(s=>s[0]===POV.speed)[1]):"Paused");
+ pset("bat",n0(bat)+"%");pset("h2o",n0(h2o)+"%");pset("home",drill?Math.round(Math.max(0,EP.pts[EP.pts.length-1].tm-EM.el))+" min":fmtH(home));pset("bub",inside?"Inside safety bubble":"Outside safety bubble");
+ pset("clk",drill&&HUD.play?"Drill · "+SPEEDS.find(s=>s[0]===POV.speed)[1]:HUD.play?(POV.speed>10?"Fast-forward "+SPEEDS.find(s=>s[0]===POV.speed)[1]:"Walking "+SPEEDS.find(s=>s[0]===POV.speed)[1]):"Paused");
  el.querySelector(".pv-play").textContent=HUD.play?"Pause":"Walk ▶";
  // states: normal, caution (low reserve), critical (outside bubble, or a practice emergency)
- const scn=POV.scn,crit=!inside||scn==="leak"||scn==="solar"||scn==="storm",caut=!crit&&marg<W.res+.5;const state=crit?"crit":caut?"caut":"ok";
+ const scn=POV.scn,crit=!inside&&!scn||scn==="leak"||scn==="solar",caut=!crit&&(scn==="storm"||marg<W.res+.5);const state=crit?"crit":caut?"caut":"ok";
  if(state!==POV.state){POV.state=state;el.dataset.state=state}
  const AL={storm:["Alert: dust storm","Visibility dropping · return to HAB-01 by the safest path"],solar:["Alert: solar particle event","Radiation warning · return to HAB-01 for shelter"],leak:["Alert: suit leak","Life support emergency · return to HAB-01 immediately"]};
- const al=el.querySelector(".pv-alert");let at="",as="";if(AL[scn]){[at,as]=AL[scn];at+=" (simulated)"}else if(!inside){at="Outside safety bubble";as="Not enough left to get back with the reserve · turn back now"}
+ const al=el.querySelector(".pv-alert");let at="",as="";
+ if(drill){const end=EP.pts[EP.pts.length-1].tm,rem=Math.max(0,end-EM.el),done=EM.el>=end-.01,tgt=EP.target.label,mmss=m=>{m=Math.max(0,m);return Math.floor(m)+":"+String(Math.floor(m%1*60)).padStart(2,"0")};
+  if(scn==="leak"){const o2l=EMC.sopMin-EM.el;at=done?(o2l>=0?"Reached "+tgt+" · "+mmss(o2l)+" backup O₂ left":"Backup oxygen ran out "+mmss(-o2l)+" before "+tgt):"Suit leak · backup O₂ "+mmss(o2l);
+   as=done?"Simulated drill":(EP.kind==="pickup"?"Walk to the rover pickup · follow the red line · ":"Follow the red line to HAB-01 · ")+mmss(rem)+" to go";}
+  else if(scn==="storm"){at=done?"Back at HAB-01":"Dust storm · low visibility";as=done?"Simulated drill":"Follow the marked safe path home · "+mmss(rem)+" at storm pace";}
+  else{at=done?(EP.kind==="shelter"?"In terrain shelter · "+Math.round(EP.shelter.f*100)+"% of sky hidden":"Inside HAB-01"):"Solar storm warning";as=done?"Simulated drill":(EP.kind==="shelter"?"Get under the terrain · ":"Return to HAB-01 · ")+mmss(rem)+" to go · warning can be up to ~1 h"}
+  at+=" (simulated)";}
+ else if(AL[scn]){[at,as]=AL[scn];at+=" (simulated)"}else if(!inside){at="Outside safety bubble";as="Not enough left to get back with the reserve · turn back now"}
  al.hidden=!at;if(at){pset("at",at);pset("as",as)}
  pset("lt",crit?"Caution: "+(scn==="leak"?"O₂ supply":"return to base"):caut?"Caution: low reserve":"Life support");
- el.querySelector(".pv-l .pv-bar i").style.width=o2.toFixed(1)+"%";el.querySelector(".pv-r .pv-bar i").style.width=bat.toFixed(1)+"%";
+ el.querySelector(".pv-l .pv-bar i").style.width=(POV.scn==="leak"&&drill?Math.max(0,100*(1-EM.el/EMC.sopMin)):o2).toFixed(1)+"%";el.querySelector(".pv-r .pv-bar i").style.width=bat.toFixed(1)+"%";
  // HAB-01 marker pinned to the habitat
  const mk=el.querySelector(".pv-mark");_v.copy(hp).setY(hp.y+9).project(POV.cam);const Wd=renderer.domElement.clientWidth,Ht=renderer.domElement.clientHeight;
  let mx=(_v.x+1)/2*Wd,my=(1-_v.y)/2*Ht;const relH=angDiff(hdg,bH),behind=_v.z>1||Math.abs(relH)>80;if(behind){mx=relH>0?Wd-230:60;my=Ht*.36}const edge=behind||mx<60||mx>Wd-60;mx=Math.max(60,Math.min(Wd-230,mx));my=Math.max(130,Math.min(Ht-200,my));
@@ -2035,7 +2181,7 @@ renderer.render=function(sc,cam){if(cam!==camera||!HUD.on)return _renderPrev.cal
 screenOf=function(p,Wd,Hh){if(HUD.on&&!HUD.map)return{x:-999,y:-999,z:2};return _screenOfHud(p,Wd,Hh)};
 pickAt=function(cx,cy){if(HUD.on&&!HUD.map)return null;return _pickAtHud(cx,cy)};
 const _hudSetPrev=hudSet;
-hudSet=function(on){POV.lk.yaw=POV.lk.pitch=0;POV.yaw=null;POV.lastXZ=null;if(on){const s=document.querySelector(".simseg button.on");POV.scn=s&&s.dataset.q?(/dust/i.test(s.dataset.q)?"storm":/solar/i.test(s.dataset.q)?"solar":/leak/i.test(s.dataset.q)?"leak":""):"";povBuild();const sel=POV.el.querySelector(".pv-scn");sel.value=POV.scn;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2]}
+hudSet=function(on){POV.lk.yaw=POV.lk.pitch=0;POV.yaw=null;POV.lastXZ=null;if(on){const s=document.querySelector(".simseg button.on");POV.scn=EM.scn||(s?emScnOfQ(s.dataset.q):"");if(POV.scn!==EM.scn)emSet(POV.scn);povBuild();const sel=POV.el.querySelector(".pv-scn");sel.value=POV.scn;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2]}
  const wasOn=HUD.on;_hudSetPrev(on);if(!on){document.querySelector(".atlas")?.classList.remove("pov");if(POV.el)POV.el.hidden=true;resize();const P=wasOn&&hudPose();if(P){CAM.heading=0;flyTo(P.lat,P.lon,14/RM,45,0)}}};
 (function(){const b=$("b-hud");if(b){const nb=b.cloneNode(true);b.replaceWith(nb);nb.addEventListener("click",()=>hudSet(!HUD.on))}})();
 POV.gY=groundY;window._pov=POV;
@@ -2346,7 +2492,7 @@ const MODEL=[
  ["Suit time and turn-back point","Walking speed (Tobler's hiking function × a cautious suit pace), rover speed, suit time and reserve are planning guesses you can change."],
  ["Path choices","A* route searches over the terrain grid: Safest terrain (quickest under your slope limit), Fastest (ignores the limit) and Resource-saving (least estimated oxygen and battery). Slopes are only as fine as the terrain (20 m at Jezero, 200 m in other close-ups, about 7 km elsewhere)."],
  ["Mission Assistant","A rule-based helper (no AI service). It matches keywords in your question and answers only from the data and calculations listed on this page, naming the source each time. When the app has no data, it says so."],
- ["Oxygen, water and energy","Simulated educational estimates, not real suit or rover data. Effort comes from the Pandolf load-carrying equation (1977) scaled to Mars gravity; oxygen from 20.1 kJ per litre of O₂; cooling water from sublimation (2.83 MJ/kg). Suit capacities are sized from your suit-time setting. Rover battery default (8.7 kWh) matches the Apollo Lunar Roving Vehicle; rover mass, efficiency and electronics load are guesses. The turn-back point uses whichever runs out first: suit time or a supply."],
+ ["Oxygen, water and energy","Simulated educational estimates, not real suit or rover data, checked against NASA suited walking tests (see Methods & model check). Effort comes from the Pandolf load-carrying equation (1977) scaled to Mars gravity plus NASA's measured suit cost; oxygen from 20.1 kJ per litre of O₂; cooling water from sublimation (2.83 MJ/kg). Suit capacities are sized from your suit-time setting. Rover battery default (8.7 kWh) matches the Apollo Lunar Roving Vehicle; rover mass, efficiency and electronics load are guesses. The turn-back point uses whichever runs out first: suit time or a supply."],
  ["Radiation per walk","Curiosity's measured daily rate multiplied by the walk's length. No suit shielding or solar storms."],
  ["Air pressure","Estimated from the NASA fact-sheet pressure and scale height, scaled by elevation."],
  ["Survival score and mission fit","A weighted model of ice, landing air, flatness, sunlight and terrain variety. It shows where to look closer, not where it's safe."],
@@ -2354,16 +2500,16 @@ const MODEL=[
  ["Thermal inertia and dust values","Read from Mars Trek's coloured maps, so they're relative (low to high), not physical units."]];
 document.querySelector("#more-menu").insertAdjacentHTML("beforeend",`<button id="btn-about" role="menuitem">About the data</button>`);
 document.querySelector(".atlas").insertAdjacentHTML("beforeend",`<div id="about" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="About the data"><div class="lb-in about-in"><button class="x" id="ab-close" aria-label="Close">×</button>
- <h2>About the data</h2><div class="seg two ab-tabs"><button data-tab="real" aria-pressed="true">What's real here</button><button data-tab="earth" aria-pressed="false">Earth: NASA Worldview</button></div>
+ <h2>About the data</h2><div class="seg ab-tabs"><button data-tab="real" aria-pressed="true">What's real here</button><button data-tab="sci" aria-pressed="false">Methods &amp; model check</button><button data-tab="earth" aria-pressed="false">Earth: NASA Worldview</button></div>
  <div id="ab-real"><h3>Real data, shown as published</h3><table class="abt">${REAL.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}<small>${r[2]}</small></td></tr>`).join("")}</table>
  <h3>Calculated or modelled (estimates)</h3><table class="abt">${MODEL.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table>
  <p class="note">Martian Guide is a concept prototype by Jeevan J Shine for NASA Space Apps 2026, built with AI assistance (Claude for code; Google Stitch for the interface design). Full source list: Layers → About this map and sources.</p></div>
- <div id="ab-earth" hidden><div class="histbadge prop">Earth only · not used on the Mars globe</div>
+ <div id="ab-methods" hidden></div><div id="ab-earth" hidden><div class="histbadge prop">Earth only · not used on the Mars globe</div>
  <p>NASA Worldview shows near-real-time satellite imagery of <b>Earth</b> from NASA's Earth-observing missions. It is one of the resources listed for this challenge, but it has no Mars data, so Martian Guide doesn't mix any of it into the Mars map.</p>
  <p>What it offers this project is the idea behind the Layers panel: switch between data layers from different missions over the same place, and see where each one comes from.</p>
  <p><a class="btnlink" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener">Open NASA Worldview (Earth)</a></p>
  <p class="srcmini">NASA Worldview is part of NASA Earthdata (EOSDIS).</p></div></div></div>`);
-const show=t=>{document.querySelectorAll(".ab-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));$("ab-real").hidden=t!=="real";$("ab-earth").hidden=t!=="earth"};
+const show=t=>{document.querySelectorAll(".ab-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));$("ab-real").hidden=t!=="real";$("ab-earth").hidden=t!=="earth";const m=$("ab-methods");if(m)m.hidden=t!=="sci"};window._aboutTab=show;
 document.querySelectorAll(".ab-tabs button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
 const open=t=>{show(t||"real");$("about").hidden=false;$("ab-close").focus()};window.openAbout=open;
 $("btn-about").onclick=()=>{$("more-menu").hidden=true;$("btn-more").setAttribute("aria-expanded","false");open("real")};
@@ -3135,7 +3281,7 @@ function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  <h3>Hazards along the route <span class="lbl m">MEASURED</span> data, <span class="lbl d">DERIVED</span> totals</h3>
  ${hz.length?"<ul>"+hz.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":'<p class="note">No flagged hazards from the map layers on this route.</p>'}
  <h3>If something goes wrong</h3><p class="note">Use “Simulate emergency” (SIM switch / Emergency button) for step-by-step guidance on a suit leak, dust storm, solar flare, rover failure, darkness, injury or getting lost.</p>
- <div class="disc"><b>Educational research prototype.</b> Martian Guide is not an operational astronaut safety system. Resource figures come from a simple published walking-energy model (Pandolf) scaled to Mars gravity, with assumed suit capacities; they have not been validated against real suits or tested with users. See About the data → Scientific validation.</div>
+ <div class="disc"><b>Educational research prototype.</b> Martian Guide is not an operational astronaut safety system. Resource figures come from a published walking-energy model (Pandolf) at Mars gravity plus NASA's measured suit cost, checked against NASA suited walking tests (within about 16%) but not against a real Mars suit or with users. See About the data → Methods &amp; model check.</div>
  <div class="acts"><button class="btn-primary" id="db-print" type="button">Print / save as PDF</button><button id="db-copy" type="button">Copy as text</button><button id="db-x2" type="button">Close</button></div></div>`}
 btn.onclick=()=>{const html=build();if(!html)return;box.innerHTML=html;box.hidden=false;
  $("db-close").onclick=close;$("db-x2").onclick=close;$("db-print").onclick=()=>print();
@@ -3143,29 +3289,77 @@ btn.onclick=()=>{const html=build();if(!html)return;box.innerHTML=html;box.hidde
  setTimeout(()=>$("db-close").focus(),30)};
 window._debrief=()=>btn.click();
 /* Scientific validation section inside About the data */
-const SCI=`<div id="ab-sci"><h3>Scientific validation: how every number is made</h3>
-<p><span class="lbl m">MEASURED</span> published spacecraft data, shown as released: MOLA elevation, CTX/HRSC terrain models, TES thermal inertia and dust cover, Odyssey neutron hydrogen, THEMIS imagery, Curiosity REMS weather and RAD radiation, USGS geology, IAU names.</p>
-<p><span class="lbl d">DERIVED</span> calculated directly from measured data with standard formulas: slope from elevation; local solar time, sunrise and season from the Mars24 method (Allison &amp; McEwen 2000); polar ice estimate (hydrogen index from Odyssey counts, calibrated to the SWIM ice map, r = 0.78); air pressure from elevation with the NASA fact-sheet scale height.</p>
-<p><span class="lbl s">SIMULATED</span> educational models with assumed inputs: walking speed, suit oxygen, cooling water and battery, rover energy, survival score.</p>
-<h3>Formulas used by the Marswalk planner</h3><ul>
-<li><b>Walking speed</b> (Tobler's hiking function): <code>v = 6 · e^(−3.5·|s + 0.05|) km/h × pace</code>, s = slope (rise/run).</li>
-<li><b>Metabolic power</b> (Pandolf et al. 1977), load terms scaled by Mars/Earth gravity 3.71/9.81: <code>M = 1.5·W + 0.378·[2(W+L)(L/W)² + η(W+L)(1.5v² + 0.35·v·G)]</code> watts; W body mass, L load (kg), v m/s, G uphill grade in %, η terrain factor 1.1–2.1 from TES firmness. Downhill is not given a discount (conservative).</li>
-<li><b>Oxygen</b>: <code>O₂ (g) = M·t / 20.1 kJ per litre O₂ × 1.429 g/L</code>.</li>
-<li><b>Cooling water</b> (sublimator): <code>H₂O (g) = 0.8·M·t / 2.83 MJ/kg</code>.</li>
-<li><b>Suit battery</b>: suit electronics power (slider) × time. <b>Rover</b>: <code>P = m·g·(Crr + sin θ)·v / 0.7 + 200 W</code>, m = 900 kg (assumed), Crr 0.06–0.18 from firmness.</li>
-<li><b>Capacities</b> (assumed): enough oxygen and water for 350 W of work over the suit time you set; science stops at 250 W.</li>
-<li><b>Uncertainty</b>: every oxygen, water and rover-energy figure is also worked out with the energy model 20% lower and 30% higher, and shown as a likely range. Walking-energy equations like Pandolf\'s were fitted on Earth, in normal clothing; a stiff pressure suit in low gravity can change energy use, so a range is more honest than one number. The spread itself is our assumption, not a measured error.</li>
-<li><b>Point of no return</b>: the first point where time so far + the quickest way back (or any supply so far + supply needed to get back) would cut into the reserve.</li>
-<li><b>Paths</b>: A* search on a terrain grid (up to ~170 cells across, 40 m cells inside the 20 m CTX Jezero model). Cost = travel time; <i>Safest</i> adds a penalty that grows with slope² and a large penalty above your slope limit; <i>Fastest</i> uses time only; <i>Resource-saving</i> minimises the share of suit O₂ + battery (+ rover battery) used. The path is then smoothed while staying under the slope limit.</li></ul>
-<h3>What has been checked</h3><ul>
-<li>Automated browser tests by the developer: cumulative oxygen, water and battery only increase along a route; a return trip is about twice a one-way trip; a heavier load raises oxygen use; a 2-hour suit correctly triggers a turn-back and shortage warnings; a route with one point is rejected.</li>
-<li>Not done: comparison with real spacesuit data, field trials or testing with users.</li></ul>
-<h3>Limits and uncertainty</h3><ul>
-<li>Global terrain is about 7 km per cell: small cliffs and boulders are invisible outside the close-up areas. A badge in the planner shows which terrain resolution a route uses.</li>
-<li>Ice values are regional signals (tens of km), not drilling targets. Weather and radiation are from Curiosity at Gale crater only.</li>
-<li>Resource numbers could be off by tens of percent; real suits differ by design.</li></ul>
-<div class="warnbox"><b>Martian Guide is an educational research prototype, not an operational astronaut safety system.</b></div></div>`;
-const ab=$("btn-about");if(ab)ab.addEventListener("click",()=>setTimeout(()=>{const r=$("ab-real");if(r&&!$("ab-sci"))r.insertAdjacentHTML("beforeend",SCI)},60));
+// <methods>
+/* Methods & model check (About the data → Methods & model check). Numbers in the check table are computed live by the planner's own formula (window._mgModel). */
+const MG_SRC=[
+ ["walkback","Vos, Gernhardt & Lee (2007). The Walkback Test: suit and life support requirements for a 10 km traverse in a planetary suit. NASA JSC, ICES paper 07ICES-9.","https://ntrs.nasa.gov/citations/20070016007"],
+ ["marsmass","Ogilvie, Swartout, Hoffmann, McFarland & Hickox (2026). Mars Spacesuit Mass Requirements. ICES-2026-127, NASA JSC.","https://ntrs.nasa.gov/api/citations/20260003038/downloads/Final_ICES2026_Mars_Mass_1.pdf"],
+ ["marsmassP","Same study, conference presentation: EMU sized for 1000 BTU/h average; 1200 BTU/h expected for future planetary EVAs.","https://ntrs.nasa.gov/api/citations/20260005410/downloads/Mars_Mass_ICES2026_Presentation_Final.pdf"],
+ ["apollo","Waligora et al. (1975). Apollo Experience Report: Assessment of Metabolic Expenditures. NASA TN D-7883.","https://www.nasa.gov/wp-content/uploads/static/history/alsj/tnD7883Metabolic.pdf"],
+ ["ist1","Gernhardt, Norcross & Vos (2008). Integrated Suit Test 1: effects of suit weight, pressure and kinematics during lunar ambulation. SAE 2008-01-1951.","https://ntrs.nasa.gov/citations/20080013604"],
+ ["hs3","NASA (2023). Human performance during simulated lunar EVAs (HS3), ICES 2023: suited rest about 836 BTU/h.","https://ntrs.nasa.gov/api/citations/20230002324/downloads/ICES_HS3_2023_v5_noTrackChange.pdf"],
+ ["emu","NASA EMU fact sheet: Secondary Oxygen Pack gives a 30-minute emergency supply.","https://www.nasa.gov/wp-content/uploads/2009/07/188963main_extravehicular_mobility_unit.pdf"],
+ ["nrc","National Research Council (1997). Advanced Technology for Human Support in Space: EMU at 29.6 kPa (4.3 psi).","https://www.nap.edu/read/5826/chapter/6"],
+ ["cser","NASA (2023). Spacesuit systems history, CSER 2023: Apollo 15–17 suits certified for 7 h (longest use 7.62 h), 30 min backup.","https://ntrs.nasa.gov/api/citations/20230001969/downloads/CSER_2023_paper_6287%20Final.pdf"],
+ ["pandolf","Pandolf, Givoni & Goldman (1977). Predicting energy expenditure with loads while standing or walking very slowly. J. Appl. Physiol. 43:577–581.","https://doi.org/10.1152/jappl.1977.43.4.577"],
+ ["tobler","Tobler (1993). Three presentations on geographical analysis and modeling (hiking function). NCGIA Technical Report 93-1.",""],
+ ["ludlow","Ludlow & Weyand (2016). Energy expenditure during level human walking. J. Appl. Physiol. 120:481 (Pandolf tends to under-predict on level ground).","https://doi.org/10.1152/japplphysiol.00864.2015"]];
+function mgMethods(){const M=window._mgModel;if(!M)return'<p class="note">Model not loaded yet. Open the Marswalk planner once, then come back.</p>';
+ const kJ=M.RES.kJperL,ml2W=(ml,kg)=>ml*kg*kJ/60,BTU=b=>b*0.29307;
+ // NASA reference points (measured, or NASA's own planning estimate). Body 75 kg unless the source gives one.
+ const C=[
+  {n:"NASA Walkback test (Moon gravity, 10 km at 6.3 km/h, 6 astronauts)",g:1.62,W:75,L:54.5,v:6.3/3.6,meas:BTU(2374),kind:"Measured",src:"walkback"},
+  {n:"NASA suited walking (Moon gravity, 3.6 km/h, 19 ml O₂/kg/min)",g:1.62,W:75,L:54.5,v:1.0,meas:ml2W(19,75),kind:"Measured",src:"marsmass"},
+  {n:"NASA planning estimate (Mars gravity, average crewmember, 104 kg suit)",g:3.71,W:73.5,L:104,v:1.0,meas:BTU(1700),kind:"NASA estimate",src:"marsmass"}];
+ C.forEach(c=>{c.old=M.met(c.W,c.L,c.v,c.g/9.81,1,false);c.now=M.met(c.W,c.L,c.v,c.g/9.81,1,true)});
+ const pct=(a,b)=>(a>=b?"+":"−")+Math.abs(Math.round(100*(a/b-1)))+"%";
+ const mx=Math.max(...C.map(c=>Math.max(c.meas,c.old,c.now)))*1.1,bw=v=>(100*v/mx).toFixed(1)+"%";
+ const bars=C.map(c=>`<div class="mc-row"><div class="mc-n">${c.n}<small>${c.kind} · <a href="#src-${c.src}">source</a></small></div>
+  <div class="mc-b"><i class="m" style="width:${bw(c.meas)}"></i><span>${Math.round(c.meas)} W ${c.kind==="Measured"?"measured":"NASA estimate"}</span></div>
+  <div class="mc-b"><i class="o" style="width:${bw(c.old)}"></i><span>${Math.round(c.old)} W old model (${pct(c.old,c.meas)})</span></div>
+  <div class="mc-b"><i class="n" style="width:${bw(c.now)}"></i><span>${Math.round(c.now)} W this model (${pct(c.now,c.meas)})</span></div></div>`).join("");
+ const flat=M.tobler(0)*M.pace();
+ const REG=[
+  ["Suit pressure","29.6 kPa (4.3 psi)","Cited","nrc"],
+  ["Backup oxygen if the main supply fails","30 minutes","Cited","emu"],
+  ["Suit supplies sized for","1200 BTU/h ≈ 352 W average over the suit time (app uses 350 W)","Cited","marsmassP"],
+  ["Suit + pack mass (default)","104 kg, NASA's recommended starting maximum for a Mars suit","Cited","marsmass"],
+  ["Extra cost of moving in a pressurised suit","14 ml O₂ per minute per kg of body mass (measured range 10–18)","Cited","marsmass"],
+  ["Rest and science stops","250 W (suited rest measured about 836 BTU/h ≈ 245 W)","Cited","hs3"],
+  ["Suit time","8 h planning value (Apollo 15–17 suits: 7 h certified, longest use 7.62 h)","Planning value","cser"],
+  ["Walking speed","Tobler's hiking function × "+M.pace().toFixed(2)+" pace ≈ "+flat.toFixed(1)+" km/h on the flat; NASA observed 1.1–2.2 km/h on Apollo 15 and 2.7–3.6 km/h in the Walkback test","Model, checked","tobler"],
+  ["Walking effort","Pandolf equation (weight terms × Mars/Earth gravity) + NASA suit cost; checked against NASA tests below","Model, checked","pandolf"],
+  ["Oxygen per unit of energy","20.1 kJ per litre O₂, 1.429 g per litre (standard physiology and gas density)","Standard value",""],
+  ["Cooling water","80% of body heat removed by sublimating water at 2.83 MJ/kg","Assumption",""],
+  ["Safety reserve","1 h (change it in the planner)","Planning choice",""],
+  ["Suit electronics","150 W (change it in the planner)","Assumption",""],
+  ["Rover battery","8.7 kWh, Apollo Lunar Roving Vehicle","Cited","" ],
+  ["Rover mass, efficiency, electronics","900 kg, 70%, 200 W","Assumption",""],
+  ["Uncertainty range shown","−20% / +30% around each estimate; the model's errors on NASA's measured tests were "+pct(C[0].now,C[0].meas)+" and "+pct(C[1].now,C[1].meas),"Assumption, informed by the check",""]];
+ const tag=k=>`<span class="lbl ${/Cited|Standard/.test(k)?"d":/checked/.test(k)?"m":"s"}">${k}</span>`;
+ return `<div id="ab-sci" class="mg-methods">
+<div class="mc-hd"><b>Checked against NASA spacesuit tests</b><p>The walking-energy model was compared with NASA's measurements of astronauts walking in pressurised suits. The first version (a hiker's formula scaled to Mars gravity) came out about two-thirds too low. Adding NASA's measured extra cost of moving in a suit brought it within ${Math.max(...C.slice(0,2).map(c=>Math.abs(Math.round(100*(c.now/c.meas-1)))))}% of both measured tests (${pct(C[0].now,C[0].meas)} and ${pct(C[1].now,C[1].meas)}). There is no suited walking measurement in Mars gravity yet, so the Mars row is compared with NASA's own planning estimate, which uses lunar per-kg data.</p></div>
+<div class="mc-leg"><span><i class="m"></i>NASA</span><span><i class="o"></i>Old model</span><span><i class="n"></i>This model</span></div>${bars}
+<p class="note">Why the Mars row is higher than NASA's estimate: NASA's figure reuses the oxygen cost per kg measured in Moon gravity. This model adds the extra weight of body and suit in Mars gravity (2.3× the Moon's), so it predicts more effort. Which is closer will only be known once suited walking is measured in Mars gravity.</p>
+<h3>What this means for planning</h3><p class="note">Walking in a suit on Mars costs about ${Math.round(M.met(75,104,flat/3.6,3.71/9.81,1,true))} W at the app's pace on the flat, roughly double the 352 W average that suit supplies are sized for. Long walks use supplies much faster than an average EVA, which is why the 10 km Jezero walk turns back early on foot while the Gale rover route works.</p>
+<h3>Every number, and where it comes from</h3><table class="abt mc-reg">${REG.map(r=>`<tr><th>${r[0]}</th><td>${r[1]} ${tag(r[2])}${r[3]?` <a href="#src-${r[3]}">source</a>`:""}</td></tr>`).join("")}</table>
+<h3>Formulas</h3><ul>
+<li><b>Walking speed</b>: <code>v = 6 · e^(−3.5·|s + 0.05|) km/h × pace</code>, s = slope.</li>
+<li><b>Walking effort</b>: <code>M = 1.5·W + (3.71/9.81)·[2(W+L)(L/W)² + η(W+L)(1.5v² + 0.35·v·G)] + 14·W·20.1/60</code> watts; W body mass, L suit + pack mass (kg), v m/s, G uphill grade %, η terrain factor 1.1–2.1 from how firm the ground looks (TES thermal inertia). The last term is NASA's measured suit cost.</li>
+<li><b>Oxygen</b>: <code>O₂ (g) = M·t / 20.1 kJ per L × 1.429 g/L</code>. <b>Cooling water</b>: <code>0.8·M·t / 2.83 MJ/kg</code>.</li>
+<li><b>Rover</b>: <code>P = m·g·(Crr + sin θ)·v / 0.7 + 200 W</code>; the astronaut rests at 250 W while riding.</li>
+<li><b>Point of no return</b>: first point where time or any supply so far, plus what is needed to get back, would cut into the reserve. <b>Safety bubble</b>: the same model run outwards from base and back on the terrain grid.</li></ul>
+<h3>Limits</h3><ul>
+<li>The suit-cost figure comes from tests in older prototype suits in simulated lunar gravity; Mars suits and Mars gravity may differ.</li>
+<li>Pandolf-type equations tend to under-predict on level ground (Ludlow &amp; Weyand 2016), and were fitted on Earth.</li>
+<li>Terrain is 20 m (Jezero), 200 m (other close-ups) or about 7 km per cell elsewhere: boulders and small scarps are invisible.</li>
+<li>Weather and radiation come from Curiosity at Gale crater only. No real suit, field trial or user test has been done.</li></ul>
+<h3 id="mg-sources">Sources</h3><ol class="mc-src">${MG_SRC.map(r=>`<li id="src-${r[0]}">${r[1]}${r[2]?` <a href="${r[2]}" target="_blank" rel="noopener">link</a>`:""}</li>`).join("")}</ol>
+<div class="warnbox"><b>Martian Guide is an educational research prototype, not an operational astronaut safety system.</b></div></div>`}
+
+// </methods>
+const ab=$("btn-about");const fillM=()=>{const m=$("ab-methods");if(m)m.innerHTML=mgMethods()};if(ab)ab.addEventListener("click",()=>setTimeout(fillM,60));
+window._methods=()=>{const b=$("btn-about");if(b)b.click();setTimeout(()=>{fillM();window._aboutTab&&window._aboutTab("sci")},90)};
 })();
 </script>
 </body>
