@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Martian Guide · Technical brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06080F;--card:#0B101B;--line:rgba(255,255,255,.09);--tx:#E6E9F0;--mu:#97A0B3;--am:#E87A3E;--cy:#38BDF8;--cr:#EF4444}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0 auto;max-width:880px;padding:36px 28px 48px;color:var(--tx);font:13.5px/1.5 Inter,system-ui,sans-serif}
+h1{font:600 30px/1.1 "Space Grotesk",sans-serif;margin:4px 0 6px;letter-spacing:-.01em}
+h2{font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--am);margin:20px 0 8px}
+p{margin:0 0 8px}.mu{color:var(--mu)}b{font-weight:600}
+.kick{font:500 11px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cy)}
+.lede{font-size:15px;color:#C9CFDB;max-width:720px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 14px}
+.card h3{font:600 14px "Space Grotesk",sans-serif;margin:0 0 4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font:500 10px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+td.n{font:500 12.5px "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:#4ADE80}.hi{color:var(--am)}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+a{color:var(--cy);text-decoration:none}a:hover{text-decoration:underline}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font:500 12px "JetBrains Mono",monospace}
+.foot{margin-top:16px;font-size:11.5px;color:var(--mu);border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}body{padding:24px 16px}}
+@media print{@page{size:A4;margin:11mm}html,body{background:#fff}body{color:#111;max-width:none;padding:0;font-size:9.6pt;line-height:1.38}
+ .lede{color:#222;font-size:10.5pt}.mu,.foot,th{color:#555}.card{background:#f6f7f9;border-color:#ddd;padding:8px 10px}th,td{border-color:#ddd;padding:3px 6px}td.n{font-size:9pt}
+ h1{font-size:21pt}h2{margin:11px 0 5px;color:#B85A20}.kick,a{color:#0369A1}.ok{color:#15803D}.hi{color:#B85A20}p{margin:0 0 5px}.links{margin-top:8px}}
+</style></head><body>
+<div class="kick">NASA Space Apps Challenge 2026 · Interplanetary Survival Guide: Martian Map</div>
+<h1>Martian Guide</h1>
+<p class="lede">A 3D survival planner for the first walks on Mars. It answers one question with real NASA terrain and published spacesuit data: <b>can an astronaut walk there and get back alive, and what happens if something goes wrong on the way?</b></p>
+
+<h2>What it does</h2>
+<div class="grid">
+ <div class="card"><h3>Where to land</h3><p>One globe with data from six NASA missions and ESA's Mars Express: buried ice, sunlight, slope, ground firmness, dust, geology, and Curiosity's weather and radiation.</p></div>
+ <div class="card"><h3>Plan the walk</h3><p>Safest path on 20 m CTX terrain at Jezero, with suit time, oxygen, cooling water and battery. A 10 km walk to Belva crater must <b>turn back at 3.6 km</b> on foot: oxygen runs short.</p></div>
+ <div class="card"><h3>Safety bubble and radio shadows</h3><p>A live map of everywhere the astronaut can still reach <i>and</i> get home from, shrinking with every step. Plus where hills block the radio link to the habitat (12% of the ground around the Jezero base).</p></div>
+ <div class="card"><h3>Emergency drills and helmet view</h3><p>Suit leak, dust storm and solar storm. Example: leak 90 min out, walking home takes 76 min but backup oxygen lasts 30, so the app finds a <b>rover pickup in 26 min</b>. Then you walk it in a first-person helmet view.</p></div>
+</div>
+
+<h2>Checked against NASA spacesuit tests</h2>
+<table><tr><th>NASA case</th><th>NASA value</th><th>First model</th><th>This model</th></tr>
+<tr><td>Walkback test, Moon gravity, 6.3 km/h (measured)</td><td class="n">696 W</td><td class="n">233 W (−66%)</td><td class="n ok">585 W (−16%)</td></tr>
+<tr><td>Suited walking, Moon gravity, 3.6 km/h (measured)</td><td class="n">477 W</td><td class="n">167 W (−65%)</td><td class="n ok">519 W (+9%)</td></tr>
+<tr><td>Mars planning estimate, 104 kg suit (NASA estimate, not measured)</td><td class="n">498 W</td><td class="n">480 W</td><td class="n hi">824 W (+65%)</td></tr></table>
+<p style="margin-top:6px">The fix was adding the measured extra cost of moving in a pressurised suit (14 ml O₂/min per kg of suit). At the planner's pace on Mars this gives about <b>774 W, roughly double the 352 W average</b> that suit supplies are sized for. That is why long walks on foot fail and rovers matter. No suited walking has been measured in Mars gravity yet, so the Mars row stays an open question.</p>
+
+<h2>How it works</h2>
+<ul>
+<li><b>Routes:</b> A* search on the terrain grid (16 directions), with costs for the safest, fastest and resource-saving paths, then smoothing under the slope limit.</li>
+<li><b>Effort and supplies:</b> Pandolf (1977) walking power scaled to Mars gravity, plus the measured suit term; Tobler speed; oxygen at 20.1 kJ per litre; point of no return checked for time and for every supply.</li>
+<li><b>Emergencies:</b> a time-based shortest-path search over the safety-bubble grid. It finds the earliest rover meeting point within the 30-minute backup oxygen, the slope-limited way home in a storm, and terrain shelter within NASA's warning of about 1 hour before a solar radiation storm.</li>
+<li><b>Radio:</b> antenna to suit over the elevation data and the curve of Mars. Loss over the highest hill uses the ITU-R P.526 knife-edge method at 401 MHz; a relay spot is suggested when a route goes silent.</li>
+<li><b>Honest numbers:</b> every value is tagged Cited, Model or Assumption on the in-app Methods page, and helmet readouts without a source are marked SIMULATED.</li>
+</ul>
+
+<h2>Limits, and what would make it real</h2>
+<p>Suit model checked only against Moon-gravity tests; walking speed comes from Tobler's hiking rule, not suited data; 20 m terrain only at Jezero (about 7 km elsewhere); weather is Curiosity's at Gale only; no user testing yet. Next: Mars-gravity analogue tests, more HiRISE and CTX terrain, a Mars climate model, and trials with students and EVA planners.</p>
+
+<div class="links"><a href="https://jeevanxx.github.io/martian-guide/">▶ Live app · press Demo (2 min)</a><a href="https://github.com/jeevanxx/jeevanxx.github.io/tree/main/martian-guide">Code</a><span class="mu">Methods: About the data → Methods & model check</span></div>
+<p class="foot">Built by Jeevan J Shine. Main sources: Vos, Gernhardt &amp; Lee 2007 (NASA Walkback test); Ogilvie et al. 2026 ICES-2026-127; NASA EMU fact sheet; Pandolf et al. 1977; Tobler 1993; ITU-R P.526; NASA Early Artemis Surface Navigation 2023. Claude (Anthropic) was used as the coding assistant; the full AI-use statement is in the README.</p>
+</body></html>
