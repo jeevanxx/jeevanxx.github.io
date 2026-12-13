@@ -149,6 +149,7 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
  <div class="pv-r pv-blk"><div class="pv-bar"><i></i></div>
   <div class="pv-ln"><span>Batt</span><b data-p="bat"></b><span class="pv-sep">//</span><span>Water</span><b data-p="h2o"></b></div>
   <div class="pv-ln"><span>Way home</span><b data-p="home"></b><span class="pv-sep">//</span><span data-p="bub"></span></div>
+  <div class="pv-ln"><span>Comms</span><b data-p="com" class="pv-com"></b></div>
   <div class="pv-ln pv-dim"><span class="pv-simtag">SIMULATED</span> <button type="button" class="pv-info" aria-expanded="false">What is real?</button></div></div>
  <div class="pv-alert" role="alert" hidden><b data-p="at"></b><span data-p="as"></span></div>
  <div class="pv-mark" aria-hidden="true"><span class="pv-tri"></span><span><b>HAB-01</b> <i data-p="hd"></i></span><em data-p="hs"></em></div>
@@ -244,7 +245,7 @@ function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps(),
  const hp=POV.habP,dH=Math.hypot(hp.x-a.x,hp.z-a.z),bH=(Math.atan2(hp.x-a.x,-(hp.z-a.z))/D2R+360)%360,rel=angDiff(hdg,bH);
  el.querySelector(".pv-bm").style.transform=`translateX(${Math.max(-46,Math.min(46,rel))*4}px)`;el.querySelector(".pv-bm").classList.toggle("off",Math.abs(rel)>46);
  const u=B&&B.used,o2=u?Math.max(0,100*(1-u.o2/C.o2)):100,h2o=u?Math.max(0,100*(1-u.h2o/C.h2o)):100,bat=u?Math.max(0,100*(1-u.bat/C.bat)):100,tl=B?Math.max(0,B.left.t):W.suit,home=B&&B.homeAt?B.homeAt.t:dH/1000/3,inside=!B||B.here>=0;
- const marg=tl-home;const eva=BUB.tMin||0,hr=R&&R.sunH?R.sunH(eva/60):W.start;
+ const marg=tl-home,link=radLinkNow(P);pset("com",link?"Link HAB-01":"No line of sight");el.querySelector(".pv-com").classList.toggle("lost",!link);const eva=BUB.tMin||0,hr=R&&R.sunH?R.sunH(eva/60):W.start;
  // illustrative only (SIM): heart rate and CO2 rise with walking effort and drop at rest
  const eff=HUD.play?Math.min(1,.4+.6*Math.max(0,(POV.slope||0))):0;const hrv=Math.round(72+eff*38+Math.sin(now/2300)*2),co2=(.4+eff*1.1+(POV.scn==="leak"?.8:0)).toFixed(1);
  if(POV.scn==="leak"&&drill){const o2l=Math.max(0,EMC.sopMin-EM.el);pset("o2","backup "+Math.floor(o2l)+":"+String(Math.floor(o2l%1*60)).padStart(2,"0"))}else pset("o2",n0(o2)+"%");pset("tl",fmtH(tl));pset("rs",fmtH(W.res));pset("co2",co2+" mmHg");pset("hr",hrv+" bpm");pset("eva",hms(eva));
@@ -253,7 +254,7 @@ function povHud(P,a,now){const el=POV.el;if(!el)return;const B=BUB.res,C=caps(),
  pset("clk",drill&&HUD.play?"Drill · "+SPEEDS.find(s=>s[0]===POV.speed)[1]:HUD.play?(POV.speed>10?"Fast-forward "+SPEEDS.find(s=>s[0]===POV.speed)[1]:"Walking "+SPEEDS.find(s=>s[0]===POV.speed)[1]):"Paused");
  el.querySelector(".pv-play").textContent=HUD.play?"Pause":"Walk ▶";
  // states: normal, caution (low reserve), critical (outside bubble, or a practice emergency)
- const scn=POV.scn,crit=!inside&&!scn||scn==="leak"||scn==="solar",caut=!crit&&(scn==="storm"||marg<W.res+.5);const state=crit?"crit":caut?"caut":"ok";
+ const scn=POV.scn,crit=!inside&&!scn||scn==="leak"||scn==="solar",caut=!crit&&(scn==="storm"||marg<W.res+.5||!link);const state=crit?"crit":caut?"caut":"ok";
  if(state!==POV.state){POV.state=state;el.dataset.state=state}
  const AL={storm:["Alert: dust storm","Visibility dropping · return to HAB-01 by the safest path"],solar:["Alert: solar particle event","Radiation warning · return to HAB-01 for shelter"],leak:["Alert: suit leak","Life support emergency · return to HAB-01 immediately"]};
  const al=el.querySelector(".pv-alert");let at="",as="";

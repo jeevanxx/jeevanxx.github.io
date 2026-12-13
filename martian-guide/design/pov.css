@@ -1,6 +1,6 @@
 /* Phase 2b helmet view (POV). States on .pov[data-state]: ok (pale cyan), caut (amber), crit (red) */
 .atlas.pov .top,.atlas.pov .panel,.atlas.pov .nav,.atlas.pov #hint,.atlas.pov .sitebar,.atlas.pov .status,.atlas.pov #sharp-load,.atlas.pov .rail,.atlas.pov .tabbar,
-.atlas.pov .phsos,.atlas.pov .ux-scrim,.atlas.pov .ux-ghost,.atlas.pov .vignette,.atlas.pov #tour,.atlas.pov .hud,.atlas.pov .hud-back,.atlas.pov .lab,.atlas.pov .site,.atlas.pov .rank,.atlas.pov .toast{display:none!important}
+.atlas.pov .phsos,.atlas.pov .ux-scrim,.atlas.pov .ux-ghost,.atlas.pov .vignette,.atlas.pov:not(.touring) #tour,.atlas.pov .hud,.atlas.pov .hud-back,.atlas.pov .lab,.atlas.pov .site,.atlas.pov .rank,.atlas.pov .toast{display:none!important}
 .pov{--c:#e2f8ff;--c2:rgba(214,246,255,.82);--glow:rgba(120,220,255,.45);--line:rgba(214,246,255,.55);position:absolute;inset:0;z-index:60;pointer-events:auto;cursor:grab;user-select:none;-webkit-user-select:none;
  font:500 12.5px/1.35 "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--c);text-shadow:0 0 6px var(--glow),0 1px 1px rgba(0,0,0,.6);letter-spacing:.02em}
 .pov.pv-dragging{cursor:grabbing}
@@ -107,3 +107,15 @@
 .em-box .em-h{display:flex;align-items:center;gap:8px;font:600 14px "Space Grotesk","Inter",sans-serif;color:#F8FAFC;margin-bottom:6px}
 .em-box p{font-size:13px;line-height:1.5;color:#CBD5E1;margin:6px 0}.em-box p b{color:#F8FAFC}
 .em-box .em-go{margin-top:6px;width:100%}
+
+.pv-com.lost{color:#ffb4a8!important;text-shadow:0 0 6px rgba(255,80,60,.6)!important}
+/* radio box in the Marswalk drawer */
+.rad-box{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid rgba(167,139,250,.4);background:linear-gradient(180deg,rgba(167,139,250,.10),rgba(167,139,250,.03))}
+.rad-box .rad-t{display:flex;align-items:center;gap:8px;font:500 13.5px "Inter",sans-serif;color:#F8FAFC;cursor:pointer}
+.rad-box .rad-t input{accent-color:#a78bfa!important}
+.rad-box p{font-size:13px;line-height:1.5;color:#CBD5E1;margin:6px 0}.rad-box p b{color:#F8FAFC}
+
+/* guided demo inside the helmet view: tour card sits low on the right */
+.atlas.pov.touring #tour{position:absolute!important;z-index:80!important;left:auto!important;right:3%!important;top:auto!important;bottom:13%!important;width:min(440px,42vw)!important;transform:none!important;max-height:44vh;overflow:auto}
+.atlas.pov.touring #tour .tbtns{flex-wrap:wrap;row-gap:8px}.atlas.pov.touring #tour .tdots{display:none}
+@media(max-width:760px){.atlas.pov.touring #tour{left:3%!important;right:3%!important;width:auto!important;bottom:16%!important}}

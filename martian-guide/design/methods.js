@@ -11,6 +11,10 @@ const MG_SRC=[
  ["cser","NASA (2023). Spacesuit systems history, CSER 2023: Apollo 15–17 suits certified for 7 h (longest use 7.62 h), 30 min backup.","https://ntrs.nasa.gov/api/citations/20230001969/downloads/CSER_2023_paper_6287%20Final.pdf"],
  ["pandolf","Pandolf, Givoni & Goldman (1977). Predicting energy expenditure with loads while standing or walking very slowly. J. Appl. Physiol. 43:577–581.","https://doi.org/10.1152/jappl.1977.43.4.577"],
  ["tobler","Tobler (1993). Three presentations on geographical analysis and modeling (hiking function). NCGIA Technical Report 93-1.",""],
+ ["artnav","NASA (2023). Early Artemis Surface Navigation: Challenges, Approaches, and Opportunities (ION). Traverses planned with line of sight to the lander as a safety criterion.","https://ntrs.nasa.gov/api/citations/20230012314/downloads/EarlyArtemisSurfaceNavigation_v1-ION23-XXX-v3.docx"],
+ ["solarwarn","NASA (2007). SOHO method gives up to about one hour of warning before a solar radiation storm.","https://www.nasa.gov/news-release/spacecraft-aids-in-forecast-of-solar-radiation-storms"],
+ ["dust","NASA. The Fact and Fiction of Martian Dust Storms (winds top out near 60 mph in air about 1% as dense as Earth's).","https://www.nasa.gov/solar-system/the-fact-and-fiction-of-martian-dust-storms/"],
+ ["itu","ITU-R Recommendation P.526: Propagation by diffraction (includes the single knife-edge approximation used for radio dead zones).","https://www.itu.int/rec/R-REC-P.526/en"],
  ["ludlow","Ludlow & Weyand (2016). Energy expenditure during level human walking. J. Appl. Physiol. 120:481 (Pandolf tends to under-predict on level ground).","https://doi.org/10.1152/japplphysiol.00864.2015"]];
 function mgMethods(){const M=window._mgModel;if(!M)return'<p class="note">Model not loaded yet. Open the Marswalk planner once, then come back.</p>';
  const kJ=M.RES.kJperL,ml2W=(ml,kg)=>ml*kg*kJ/60,BTU=b=>b*0.29307;
@@ -43,6 +47,12 @@ function mgMethods(){const M=window._mgModel;if(!M)return'<p class="note">Model 
   ["Suit electronics","150 W (change it in the planner)","Assumption",""],
   ["Rover battery","8.7 kWh, Apollo Lunar Roving Vehicle","Cited","" ],
   ["Rover mass, efficiency, electronics","900 kg, 70%, 200 W","Assumption",""],
+  ["Radio dead zones","Path from the habitat antenna to the suit over the elevation data and the curve of Mars; loss over the highest hill by the ITU-R P.526 knife-edge method at 401 MHz; dead when that costs over 20 dB","Model","itu"],
+  ["Why radio contact matters","NASA plans Artemis walks keeping line of sight to the lander as a safety rule","Cited","artnav"],
+  ["Antenna heights","Habitat mast 10 m (you can change it), suit 2 m, relay 2 m; 20 dB spare signal margin","Assumption",""],
+  ["Solar storm warning","Up to about 1 hour, sometimes much less","Cited","solarwarn"],
+  ["Dust storm walking speed","60% of normal for low visibility (winds can't knock you over)","Assumption","dust"],
+  ["Rover start-up time in a leak","10 min","Assumption",""],
   ["Uncertainty range shown","−20% / +30% around each estimate; the model's errors on NASA's measured tests were "+pct(C[0].now,C[0].meas)+" and "+pct(C[1].now,C[1].meas),"Assumption, informed by the check",""]];
  const tag=k=>`<span class="lbl ${/Cited|Standard/.test(k)?"d":/checked/.test(k)?"m":"s"}">${k}</span>`;
  return `<div id="ab-sci" class="mg-methods">
