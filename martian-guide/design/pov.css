@@ -119,3 +119,10 @@
 .atlas.pov.touring #tour{position:absolute!important;z-index:80!important;left:auto!important;right:3%!important;top:auto!important;bottom:13%!important;width:min(440px,42vw)!important;transform:none!important;max-height:44vh;overflow:auto}
 .atlas.pov.touring #tour .tbtns{flex-wrap:wrap;row-gap:8px}.atlas.pov.touring #tour .tdots{display:none}
 @media(max-width:760px){.atlas.pov.touring #tour{left:3%!important;right:3%!important;width:auto!important;bottom:16%!important}}
+
+/* readable readouts: dark glass panels behind the corner blocks and the compass */
+.pv-blk::before{inset:-4px -12px;background:rgba(5,8,14,.58);border:1px solid rgba(214,246,255,.14);border-radius:10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pv-ln span{color:rgba(226,240,248,.82)}
+.pv-l,.pv-r{text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.pv-cmp{background:rgba(5,8,14,.42);border-radius:8px}
+.pv-mark{background:rgba(5,8,14,.5);padding:4px 7px;border-radius:6px}

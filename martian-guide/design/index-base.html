@@ -616,6 +616,13 @@ h2{font-size:23px}
 .atlas.pov.touring #tour .tbtns{flex-wrap:wrap;row-gap:8px}.atlas.pov.touring #tour .tdots{display:none}
 @media(max-width:760px){.atlas.pov.touring #tour{left:3%!important;right:3%!important;width:auto!important;bottom:16%!important}}
 
+/* readable readouts: dark glass panels behind the corner blocks and the compass */
+.pv-blk::before{inset:-4px -12px;background:rgba(5,8,14,.58);border:1px solid rgba(214,246,255,.14);border-radius:10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pv-ln span{color:rgba(226,240,248,.82)}
+.pv-l,.pv-r{text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.pv-cmp{background:rgba(5,8,14,.42);border-radius:8px}
+.pv-mark{background:rgba(5,8,14,.5);padding:4px 7px;border-radius:6px}
+
 </style>
 <style id="hud-css">.hud{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;color:#F8FAFC;font-family:"Inter",system-ui,sans-serif;
  background:linear-gradient(180deg,rgba(6,8,15,.35),rgba(6,8,15,0) 18%,rgba(6,8,15,0) 64%,rgba(6,8,15,.7));border-left:1px solid rgba(148,163,184,.28)}
@@ -2080,7 +2087,10 @@ void main(){float d=length(vP-camP);vec3 N=normalize(vN);
  float pt=fb(vP.xz*.012)*.6+fb(vP.xz*.09)*.4;
  vec3 col=mix(dust,rock,smoothstep(.12,.42,slope+(pt-.5)*.25));
  col*=.9+.2*fb(vP.xz*.18);
+ float fn=det*clamp(1.-d/28.,0.,1.); // extra close-up grain (decorative)
+ if(fn>0.){vec2 g2=vP.xz*7.;float c3=n(g2),ux=n(g2+vec2(.15,0))-c3,uz=n(g2+vec2(0,.15))-c3;N=normalize(N+vec3(-ux,0.,-uz)*.9*fn);}
  if(fd>0.){float sp=n(vP.xz*16.);col*=mix(1.,.72,smoothstep(.84,.96,sp)*fd);col*=1.+.08*(n(vP.xz*23.)-.5)*fd;}
+ if(fn>0.){float pb=n(vP.xz*41.);col*=mix(1.,.8,smoothstep(.86,.97,pb)*fn);col*=1.+.1*(n(vP.xz*63.)-.5)*fn;}
  float dif=max(dot(N,sun),0.);
  vec3 L=sunC*dif+amb*(.55+.45*N.y);
  col*=L;
@@ -2158,18 +2168,25 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
  const fab=new THREE.MeshStandardMaterial({color:0xb9b1a4,roughness:.97}),glv=new THREE.MeshStandardMaterial({color:0x8f877c,roughness:.95}),dark=new THREE.MeshStandardMaterial({color:0x2e3238,roughness:.5,metalness:.5}),
   scr=new THREE.MeshStandardMaterial({color:0x0b1720,emissive:0x38bdf8,emissiveIntensity:.55,roughness:.3});
  // wrist at the group origin; forearm runs down and back out of view, hand points forward with a slight downward bend
- function hand(side){const g=new THREE.Group(),A=.95;
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.062,.078,.55,20),fab);arm.rotation.x=Math.PI/2+A;arm.position.set(0,-Math.sin(A)*.27,Math.cos(A)*.27);g.add(arm);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.071,.017,10,24),dark);cuff.rotation.x=A;cuff.position.set(0,-Math.sin(A)*.02,Math.cos(A)*.02);g.add(cuff);
-  const hd=new THREE.Group();hd.rotation.x=-.2;g.add(hd);g.userData.hd=hd;
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(.058,20,14),glv);palm.scale.set(1.08,.55,1.3);palm.position.z=-.06;hd.add(palm);
-  for(let f=0;f<4;f++){const fg=new THREE.Group(),L1=.05-.004*Math.abs(f-1.5),seg1=new THREE.Mesh(new THREE.CylinderGeometry(.0128,.014,L1,10),glv),seg2=new THREE.Mesh(new THREE.CylinderGeometry(.0115,.0128,.04,10),glv),tip=new THREE.Mesh(new THREE.SphereGeometry(.0116,10,8),glv);
-   seg1.rotation.x=Math.PI/2;seg1.position.z=-L1/2;const k2=new THREE.Group();k2.position.z=-L1;k2.rotation.x=-.45;seg2.rotation.x=Math.PI/2;seg2.position.z=-.02;tip.position.z=-.04;k2.add(seg2,tip);fg.add(seg1,k2);
-   fg.position.set((f-1.5)*.026*side,-.006,-.125-.006*(1.5-Math.abs(f-1.5)));fg.rotation.x=-.25-.05*f;hd.add(fg)}
-  const th=new THREE.Group(),t1=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.06,10),glv),tt=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),glv);t1.rotation.x=Math.PI/2;t1.position.z=-.03;tt.position.z=-.06;th.add(t1,tt);
-  th.position.set(.05*side,-.012,-.07);th.rotation.set(-.2,side*.7,0);hd.add(th);
-  if(side<0){const d=new THREE.Mesh(new THREE.BoxGeometry(.075,.022,.06),dark);d.position.set(0,-Math.sin(A)*.11+.075,Math.cos(A)*.11);d.rotation.x=A;g.add(d);const sc=new THREE.Mesh(new THREE.PlaneGeometry(.062,.046),scr);sc.rotation.x=A-Math.PI/2;sc.position.set(0,-Math.sin(A)*.11+.087,Math.cos(A)*.11+.006);g.add(sc)}
+ function hand(side){const g=new THREE.Group(),A=.95,ring=new THREE.MeshStandardMaterial({color:0x6b7a8f,roughness:.35,metalness:.75});
+  // forearm (suit sleeve) runs down and back out of view
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.064,.55,20),fab);arm.rotation.x=Math.PI/2+A;arm.position.set(0,-Math.sin(A)*.3,Math.cos(A)*.3);g.add(arm);
+  // metal wrist ring (glove disconnect) and flared glove gauntlet
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.056,.012,10,28),ring);cuff.rotation.x=A;cuff.position.set(0,-Math.sin(A)*.03,Math.cos(A)*.03);g.add(cuff);
+  const hd=new THREE.Group();hd.rotation.x=.1;g.add(hd);g.userData.hd=hd;
+  // padded back of the hand
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(.07,24,16),glv);palm.scale.set(1.12,.52,1.3);palm.position.set(0,.004,-.07);hd.add(palm);
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(.05,20,12),new THREE.MeshStandardMaterial({color:0x6e675e,roughness:.95}));pad.scale.set(.85,.16,.95);pad.position.set(0,.034,-.075);hd.add(pad);
+  const wr=new THREE.Mesh(new THREE.SphereGeometry(.058,20,14),glv);wr.scale.set(1,.8,1.1);wr.position.set(0,-.004,-.012);hd.add(wr);
+  // four thick fingers, curled down
+  for(let f=0;f<4;f++){const fg=new THREE.Group(),r=.0185,L1=.05-.004*Math.abs(f-1.5),seg1=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.04,L1,12),glv),kn=new THREE.Mesh(new THREE.SphereGeometry(r*1.02,12,10),glv),k2=new THREE.Group(),seg2=new THREE.Mesh(new THREE.SphereGeometry(r*.98,12,10),glv);
+   seg1.rotation.x=Math.PI/2;seg1.position.z=-L1/2;k2.position.z=-L1;k2.rotation.x=-.85;seg2.scale.set(1,1,1.9);seg2.position.z=-.018;k2.add(seg2);kn.position.z=-L1;fg.add(seg1,kn,k2);
+   fg.position.set((f-1.5)*.034*side,-.004,-.14+.008*Math.abs(f-1.5));fg.rotation.x=-.35;hd.add(fg)}
+  // thumb along the inner side
+  const th=new THREE.Group(),t1=new THREE.Mesh(new THREE.SphereGeometry(.02,12,10),glv);t1.scale.set(1,1,2.4);t1.position.z=-.035;th.add(t1);
+  th.position.set(-.066*side,-.012,-.07);th.rotation.set(-.3,-side*.55,0);hd.add(th);
   return g}
+ POV.gp={x:.23,y:.22,z:.52,rx:.25,ry:.06,rz:.25};
  POV.hL=hand(-1);POV.hR=hand(1);POV.hL.scale.setScalar(.72);POV.hR.scale.setScalar(.72);o.add(POV.hL,POV.hR)})();
 // ---- sun position (real: elevation from the planner's sun model, azimuth from the same hour angle)
 function sunDir(lat,dec,hr){const H=(hr-12)*15*D2R,phi=lat*D2R,de=dec*D2R;const el=Math.asin(Math.sin(phi)*Math.sin(de)+Math.cos(phi)*Math.cos(de)*Math.cos(H));
@@ -2256,7 +2273,7 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  const enc=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;if(!POV.lin){POV.lin=1;[POV.scene,POV.ov].forEach(o=>o.traverse(m=>{const mt=m.material;if(mt&&mt.color&&!mt.isShaderMaterial&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}}))}
  SKY.position.copy(POV.cam.position);_renderHud(POV.scene,POV.cam);
  renderer.clearDepth();POV.ovCam.aspect=Wd/Ht;POV.ovCam.updateProjectionMatrix();const ph=Wd<=760,sw=Math.sin(POV.bob*.5)*.012*POV.bobA;
- POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;POV.hL.position.set(-.21+sw,-.235-by*.6,-.56);POV.hL.rotation.set(.2,-.25,.9);POV.hR.position.set(.22+sw,-.245-by*.6,-.58);POV.hR.rotation.set(.2,.25,-.9);
+ POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;const G=POV.gp;POV.hL.position.set(-G.x+sw,-G.y-by*.6,-G.z);POV.hL.rotation.set(G.rx,-G.ry,G.rz);POV.hR.position.set(G.x+.01+sw,-G.y-.01-by*.6,-G.z-.02);POV.hR.rotation.set(G.rx,G.ry,-G.rz);
  POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;
  // mini-map: the real map, top-down, heading-up, around the astronaut
  const mm=POV.el&&POV.el.querySelector(".pv-mini");if(mm&&!mm.hidden){const r=mm.getBoundingClientRect(),hr2=host.getBoundingClientRect(),x=r.left-hr2.left,y=r.top-hr2.top,w=r.width,h=r.height;
