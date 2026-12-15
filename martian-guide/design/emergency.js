@@ -54,6 +54,13 @@ const emMat={leak:new THREE.LineBasicMaterial({color:0xff4b3a,transparent:true,o
  solar:new THREE.LineBasicMaterial({color:0xff4b3a,transparent:true,opacity:.95,depthTest:false}),rov:new THREE.LineDashedMaterial({color:0x38bdf8,dashSize:.00006,gapSize:.00004,depthTest:false,transparent:true})};
 function emGlobe(){EM.gl.forEach(o=>{scene.remove(o);o.geometry.dispose()});EM.gl=[];const P=EM.plan;if(!P||!P.pts||P.pts.length<2)return;
  const line=(pts,m)=>{const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>posOf(p.lat,p.lon,.00003)));const L=new THREE.Line(g,m);L.renderOrder=9;L.frustumCulled=false;if(m.isLineDashedMaterial)L.computeLineDistances();scene.add(L);EM.gl.push(L)};
+ // wide ribbon under the thin line, so the escape route stands out at map zoom (width in km on the ground)
+ const rib=(pts,col,wKm,op)=>{const V=pts.map(p=>posOf(p.lat,p.lon,.00003)),pos=[],idx=[],hw=wKm/3389.5/2;
+  for(let i=0;i<V.length;i++){const t=V[Math.min(V.length-1,i+1)].clone().sub(V[Math.max(0,i-1)]).normalize(),sd=new THREE.Vector3().crossVectors(t,V[i].clone().normalize()).normalize().multiplyScalar(hw);
+   pos.push(...V[i].clone().add(sd).toArray(),...V[i].clone().sub(sd).toArray());if(i){const k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+  const M=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));M.renderOrder=8;M.frustumCulled=false;scene.add(M);EM.gl.push(M)};
+ rib(P.pts,emMat[P.scn].color,.09,.55);if(P.rover&&P.rover.length>1)rib(P.rover,0x38bdf8,.06,.4);
  line(P.pts,emMat[P.scn]);if(P.rover&&P.rover.length>1)line(P.rover,emMat.rov);
  const c=P.target,ring=[];for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;ring.push({lat:c.lat+Math.sin(a)*.12/KMD,lon:c.lon+Math.cos(a)*.12/(Math.cos(c.lat*D2R)*KMD)})}line(ring,emMat[P.scn])}
 // ---- panel in the Marswalk drawer (under the safety bubble)
