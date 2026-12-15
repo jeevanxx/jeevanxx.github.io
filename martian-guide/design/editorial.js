@@ -15,7 +15,7 @@
   function key(panel,h){return panel.id+"|"+h.textContent.trim().toLowerCase()}
   function folds(panel,h){
     var k=key(panel,h);if(k in FOLD)return FOLD[k];
-    if(panel.id==="walk"&&/^(Safety bubble|Radio contact)$/.test(h.textContent.trim()))return false; /* the hero section starts open */
+    if(panel.id==="walk"&&/^(Safety bubble)$/.test(h.textContent.trim()))return false; /* the hero section starts open */
     var d=START_FOLDED[panel.id];
     return d===true?true:!!(d&&d[h.textContent.trim()]);
   }
