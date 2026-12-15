@@ -36,7 +36,7 @@
   var OPEN={};
   function clampText(panel){
     panel.querySelectorAll("p").forEach(function(p){
-      if(p.closest(".verdict,.warn,.disc,.warnbox,.amsg,.phead,#w-verdict,.em-box,.rad-box,.mg-methods")||p.classList.contains("warn")||p.classList.contains("sub"))return;
+      if(p.closest(".verdict,.warn,.disc,.warnbox,.amsg,.phead,#w-verdict,.em-box,.rad-box,.mg-methods,#w-ch")||p.classList.contains("warn")||p.classList.contains("sub"))return;
       var t=p.textContent.trim();if(t.length<200)return;
       var k=t.slice(0,48);
       var nx=p.nextElementSibling,has=nx&&nx.classList&&nx.classList.contains("rmore");

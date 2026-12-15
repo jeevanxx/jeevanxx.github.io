@@ -126,3 +126,11 @@
 .pv-l,.pv-r{text-shadow:0 1px 2px rgba(0,0,0,.7)}
 .pv-cmp{background:rgba(5,8,14,.42);border-radius:8px}
 .pv-mark{background:rgba(5,8,14,.5);padding:4px 7px;border-radius:6px}
+
+/* student challenges in the Marswalk drawer */
+#w-ch .chl{margin:4px 0 8px;padding-left:18px;display:grid;gap:9px}
+#w-ch .chl li{font-size:12.5px;line-height:1.45;color:#C9CFDB}
+#w-ch .chl li>b{display:block;color:#E6E9F0;font-weight:600;margin-bottom:2px}
+#w-ch .chl li>span{display:block}
+#w-ch .chl li>em{display:block;font-style:normal;color:#4ADE80;margin-top:3px}
+#w-ch .chl li.ok>b{color:#4ADE80}
