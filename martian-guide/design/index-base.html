@@ -115,6 +115,7 @@ details summary{cursor:pointer;color:var(--dust);font-size:13px;margin-top:4px}d
 .facts.three{grid-template-columns:repeat(3,1fr);margin-top:6px}
 #tilt{font:600 13px var(--data)}#compass{transition:transform .1s linear}
 button:disabled{opacity:.45;cursor:default}
+.intro .missions{margin:10px 0 0;font-size:12px;line-height:1.5;color:#97A0B3;max-width:520px}
 </style>
 <style>
 /* ===== Premium layer: refined glass, motion, intro, tour, compare ===== */
@@ -727,7 +728,8 @@ button.hud-map{display:none}
     <h1>Plan the first walk on Mars.</h1>
     <p>Martian Guide layers data from six NASA missions and ESA's Mars Express onto one 3D globe. Find where humans could live, then plan a Marswalk: the route, the slopes, the science stops, the suit time, the sunlight and the moment to turn back.</p>
     <div class="cta"><button id="go-tour" class="btn-primary">Start the guided tour</button><button id="go-explore" class="btn-ghost">Explore the planet</button></div>
-    <div class="stats"><div><b>6</b><span>NASA missions + ESA</span></div><div><b>10</b><span>Data layers</span></div><div><b>1,926</b><span>Named places</span></div><div><b>4</b><span>3D close-ups</span></div></div>
+    <div class="stats"><div><b>6</b><span>NASA missions + ESA</span></div><div><b>10</b><span>Data layers</span></div><div><b>1,926</b><span>Named places</span></div><div><b>4</b><span>3D close-ups</span></div>
+     <p class="missions">Viking · Mars Global Surveyor · Mars Odyssey · Mars Reconnaissance Orbiter · Curiosity · Perseverance, plus ESA's Mars Express</p></div>
     <small>Concept prototype. Scores and plans show where to look closer, not where it is safe to go.</small>
   </div>
 </section>
@@ -1236,7 +1238,7 @@ const gridAt=(G,lat,lon)=>{const v=G[cellOf(lat,lon)];return v===255?null:v/250}
 window.ovExtra=(o,i)=>o==="ti"?(TI[i]===255?-1:TI[i]/250):o==="dust"?(DCI[i]===255?-1:DCI[i]/250):o==="slope"?1-f.flat[i]:-1;
 const OVINFO={none:null,
  score:{lab:"Survival score",lo:"Low",hi:"High",note:"Survival model built from the layers below.",src:"Model: MOLA + SWIM + Mars Odyssey neutrons + sunlight"},
- water:{lab:"Ice signal",lo:"None",hi:"Strong",note:"Between 60°N and 60°S: how consistently radar, neutron, thermal and imaging data point to buried ice (SWIM). Beyond 60°: hydrogen measured by Mars Odyssey's neutron spectrometer, much coarser (about 300 km), scaled to match SWIM where both overlap.",src:"SWIM project; Mars Odyssey Neutron Spectrometer (NASA PDS)"},
+ water:{lab:"Ice signal",lo:"None",hi:"Strong",note:"Each square is one data cell: 0.5° (about 30 km) between 60°N and 60°S, about 300 km near the poles. Between 60°N and 60°S: how consistently radar, neutron, thermal and imaging data point to buried ice (SWIM). Beyond 60°: hydrogen measured by Mars Odyssey's neutron spectrometer, much coarser (about 300 km), scaled to match SWIM where both overlap.",src:"SWIM project; Mars Odyssey Neutron Spectrometer (NASA PDS)"},
  sun:{lab:"Sunlight",lo:"Less",hi:"More",note:"Yearly average sunlight by latitude.",src:"Orbital geometry model"},
  ti:{lab:"Ground firmness",lo:"Dust, soft",hi:"Rock, firm",note:"Thermal inertia: how well the ground holds heat overnight. Low values mean loose dust or fine sand (soft footing). High values mean rock, crust or cemented ground.",src:"Mars Global Surveyor TES · Putzig et al. 2005"},
  dust:{lab:"Dust cover",lo:"Clean",hi:"Dusty",note:"Dust cover index: thick dust hides the rock underneath from spectrometers and coats suits and equipment.",src:"Mars Global Surveyor TES · Ruff & Christensen 2002"},
@@ -1534,7 +1536,7 @@ function renderCond(){if($("cond").hidden)return;const now=Date.now(),mt=marsTim
  <dl class="kgrid"><div><dt>Sunrise</dt><dd>${dl<=0?"—":dl>=24?"Sun up all sol":hm(12-dl/2)}</dd></div><div><dt>Sunset</dt><dd>${dl<=0?"Polar night":dl>=24?"—":hm(12+dl/2)}</dd></div><div><dt>Daylight</dt><dd>${fmtH(dl*SOL_H/24)}</dd></div><div><dt>Air pressure here</dt><dd>~${n0(pr)} Pa</dd></div></dl>
  <div class="sec"><h3>Mars calendar now</h3><dl class="kgrid"><div><dt>Mars year</dt><dd>${mt.my}</dd></div><div><dt>Season (Ls)</dt><dd>${mt.Ls.toFixed(1)}°</dd></div><div><dt>Season</dt><dd style="font-family:var(--body)">${season(mt.Ls)}</dd></div><div><dt>Dust storms</dt><dd><span class="tag ${dust?"hot":"ok"}">${dust?"Storm season":"Quieter season"}</span></dd></div></dl>
  <p class="note">${dust?"Most big dust storms happen between Ls 180° and 360°, during southern spring and summer.":`Dust storm season starts around Ls 180°, about ${n0((180-mt.Ls)/360*687)} Earth days from now.`}</p></div>
- <div class="sec"><h3>Latest weather from Curiosity</h3><p class="srcmini">REMS station, Gale crater · sol ${r.sol} · ${new Date(r.terrestrial_date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</p>
+ <div class="sec"><h3>Newest public weather report from Curiosity</h3><p class="srcmini">REMS station, Gale crater · sol ${r.sol} · ${new Date(r.terrestrial_date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}${(()=>{const d=Math.floor((Date.now()-Date.parse(r.terrestrial_date+"T00:00:00Z"))/864e5);return d>1?` · ${d} days old. Copy stored in the app; NASA's feed still showed this as its newest report when checked on 16 Nov 2026`:""})()}</p>
  <dl class="kgrid"><div><dt>Air temp</dt><dd>${r.min_temp}° to ${r.max_temp}°C</dd></div><div><dt>Pressure</dt><dd>${r.pressure} Pa</dd></div><div><dt>Sky</dt><dd style="font-family:var(--body)">${r.atmo_opacity}</dd></div><div><dt>UV</dt><dd style="font-family:var(--body)">${r.local_uv_irradiance_index}</dd></div></dl>
  <svg id="k-spark" viewBox="0 0 320 92" role="img" aria-label="Daily low and high air temperature at Gale for the ${REMS.length} reports before ${r.terrestrial_date}">${spark()}</svg>
  <p class="note">Why not live? Weather from Mars has to be downlinked through orbiters, processed and published, and NASA's public REMS feed is updated irregularly. This is its newest report when the page was built (checked 14 Nov 2026). A real crew would read their own weather station. Curiosity's landing site sits about ${(Math.abs(elev(-4.59,137.44))/1000).toFixed(1)} km below the datum, so Gale's air is thicker than most places.</p></div>
