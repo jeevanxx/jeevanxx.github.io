@@ -33,7 +33,12 @@ It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odysse
 - **Conditions:** Mars clock (Mars Year, season, local solar time, sunrise/sunset), Curiosity's latest REMS weather, radiation from Curiosity's RAD.
 - **Survival analysis:** scores the planet for a first base, a solar camp or a science mission, and compares places.
 - **About the data:** a panel listing which features show real data and which are calculations or models. NASA Worldview (Earth imagery) is kept separate from the Mars map.
-- **1-minute demo** and a full guided tour.
+- **Model checked against NASA spacesuit tests:** the walking-energy model is within 16% of both of NASA's measured suited-walking tests (−16% and +9%). See **About the data → Methods & model check**, where every number is tagged Cited, Model or Assumption.
+- **Safety bubble:** a live map of everywhere the astronaut can still reach and get home from, shrinking during the walk.
+- **Emergency drills:** suit leak (30 min backup oxygen, finds a rover pickup), dust storm and solar storm (nearest terrain shelter).
+- **Radio shadows:** where hills block the radio link from the habitat to the suit (ITU-R P.526 knife-edge method, 401 MHz), with a relay suggestion when a route goes silent.
+- **Helmet view:** walk the route or a drill in first person, with a visor HUD, mini-map, gloves, and readouts marked SIMULATED where they have no source.
+- **2-minute guided demo** (press **Demo**) and a full guided tour. **One-page technical brief:** [brief.html](brief.html) ([PDF](Martian-Guide-brief.pdf)). **Demo video (2 min):** [docs/martian-guide-demo.mp4](docs/martian-guide-demo.mp4).
 
 ## Real data vs models
 | Real data, shown as published | Calculated or modelled |
@@ -90,7 +95,9 @@ In line with the Space Apps rule to state where and how AI tools were used:
 - **My part:** I chose the challenge, decided what the app should do (Marswalk planner, turn-back point, science stops, layers, demo), reviewed every version and directed the changes.
 - **AI assistance:** I used **Claude (Anthropic)** as a coding assistant to write most of the JavaScript, process the NASA datasets into map tiles, and check facts against sources.
 - **Interface design:** the first visual style (colours, fonts, panel layout, operations sidebar) was adapted from a design generated with **Google Stitch** (AI design tool), then applied to the app by hand with Claude's help. In December 2026 the interface was **redesigned with Claude** (new colours, fonts, side menu, globe labels and drawer layout). Sensor cards show only real data, never placeholder numbers.
-- No AI-generated images are used. All imagery and data come from the NASA, USGS and IAU sources above.
+- **Helmet view design:** the layout of the first-person helmet view was based on AI-generated reference pictures of a helmet visor that I supplied. The view itself is drawn in code; none of those pictures appear in the app.
+- **Model check, drills, radio, demo, brief and demo video (December 2026):** written with Claude. I chose what to build and the default suit mass, and checked the results. The demo video was recorded automatically from the real app.
+- No AI-generated images are used in the app. All imagery and data come from the NASA, USGS and IAU sources above.
 
 ## Tech
 Plain HTML, CSS and JavaScript with [three.js](https://threejs.org) r128 (self-hosted in `vendor/`). Client-side app, no server: NASA/USGS/ESA data are pre-processed into `tiles/` and `data/`; live data comes from NASA Mars Trek, the USGS geologic map service and NASA's raw-image feed. Hosted on GitHub Pages.
