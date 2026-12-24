@@ -12,8 +12,8 @@ box.addEventListener("click",e=>{if(e.target===box)close()});addEventListener("k
 function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  const rm=W.rmode||"safe",name=k=>{try{return api.wpName(W.pts[k],k)}catch(e){return "Point "+(k+1)}};
  const modes=[["safe",true],["fast",true],["eco",true],["straight",false]].map(([k,s])=>{const x=api.analyze(s,k);return{k,x}});
- const RK=W.mode==="rover"?["o2","h2o","bat","rov"]:["o2","h2o","bat"],LAB={o2:"Suit oxygen",h2o:"Cooling water",bat:"Suit battery",rov:"Rover battery"},
-  U={o2:v=>Math.round(v)+" g",h2o:v=>(v/1000).toFixed(2)+" kg",bat:v=>Math.round(v)+" Wh",rov:v=>(v/1000).toFixed(1)+" kWh"};
+ const RK=(W.mode==="rover"?["o2","h2o","bat","rov"]:["o2","h2o","bat"]).concat(r.caps&&r.caps.co2?["co2"]:[]),LAB={o2:"Suit oxygen",h2o:"Cooling water",bat:"Suit battery",rov:"Rover battery",co2:"CO₂ scrubber (LiOH)",cool:"suit cooling (the EMU's sublimator cannot work in Mars air)"},
+  U={co2:v=>Math.round(v)+" g",o2:v=>Math.round(v)+" g",h2o:v=>(v/1000).toFixed(2)+" kg",bat:v=>Math.round(v)+" Wh",rov:v=>(v/1000).toFixed(1)+" kWh"};
  const G=api.range&&api.range();const ok=!r.short.length&&r.pnr==null&&r.need<=r.lim;
  const why=ok?`GO (simulated): the plan fits in the suit time with ${hm(r.lim-r.need)} spare before the ${hm(W.res)} reserve.`:
    `NO-GO (simulated): ${r.pnr!=null?`turn back at ${r.S[r.pnr].km.toFixed(1)} km (limited by ${r.pnrBy==="time"?"suit time":LAB[r.pnrBy]||r.pnrBy})`:"resources run into the reserve"}${r.short.length?"; short on "+r.short.map(q=>LAB[q]).join(", "):""}.`;
@@ -86,7 +86,7 @@ function mgMethods(){const M=window._mgModel;if(!M)return'<p class="note">Model 
   ["Walking speed","Tobler's hiking function × "+M.pace().toFixed(2)+" pace ≈ "+flat.toFixed(1)+" km/h on the flat; NASA observed 1.1–2.2 km/h on Apollo 15 and 2.7–3.6 km/h in the Walkback test","Model, checked","tobler"],
   ["Walking effort","Pandolf equation (weight terms × Mars/Earth gravity) + NASA suit cost; checked against NASA tests below","Model, checked","pandolf"],
   ["Oxygen per unit of energy","20.1 kJ per litre O₂, 1.429 g per litre (standard physiology and gas density)","Standard value",""],
-  ["Cooling water","80% of body heat removed by sublimating water at 2.83 MJ/kg","Assumption",""],
+  ["Cooling water","80% of body heat removed by evaporating water at 2.48 MJ/kg (a Mars suit needs an evaporator; the EMU's vacuum sublimator, 2.83 MJ/kg, cannot work in Mars air)","Assumption",""],
   ["Safety reserve","1 h (change it in the planner)","Planning choice",""],
   ["Suit electronics","150 W (change it in the planner)","Assumption",""],
   ["Rover battery","8.7 kWh, Apollo Lunar Roving Vehicle","Cited","" ],
@@ -102,7 +102,7 @@ function mgMethods(){const M=window._mgModel;if(!M)return'<p class="note">Model 
 <h3>Formulas</h3><ul>
 <li><b>Walking speed</b>: <code>v = 6 · e^(−3.5·|s + 0.05|) km/h × pace</code>, s = slope.</li>
 <li><b>Walking effort</b>: <code>M = 1.5·W + (3.71/9.81)·[2(W+L)(L/W)² + η(W+L)(1.5v² + 0.35·v·G)] + 14·W·20.1/60</code> watts; W body mass, L suit + pack mass (kg), v m/s, G uphill grade %, η terrain factor 1.1–2.1 from how firm the ground looks (TES thermal inertia). The last term is NASA's measured suit cost.</li>
-<li><b>Oxygen</b>: <code>O₂ (g) = M·t / 20.1 kJ per L × 1.429 g/L</code>. <b>Cooling water</b>: <code>0.8·M·t / 2.83 MJ/kg</code>.</li>
+<li><b>Oxygen</b>: <code>O₂ (g) = M·t / 20.1 kJ per L × 1.429 g/L</code>. <b>Cooling water</b>: <code>0.8·M·t / 2.48 MJ/kg</code> (evaporation; 2.83 MJ/kg for the EMU's sublimator).</li>
 <li><b>Rover</b>: <code>P = m·g·(Crr + sin θ)·v / 0.7 + 200 W</code>; the astronaut rests at 250 W while riding.</li>
 <li><b>Point of no return</b>: first point where time or any supply so far, plus what is needed to get back, would cut into the reserve. <b>Safety bubble</b>: the same model run outwards from base and back on the terrain grid.</li></ul>
 <h3>Limits</h3><ul>

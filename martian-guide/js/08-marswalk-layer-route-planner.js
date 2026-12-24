@@ -334,11 +334,12 @@ function briefingText(){const P=W.pts,mt=R.mt,pk=R.pnr!=null?R.S[R.pnr]:null,L=[
  L.push("MARSWALK PLAN (Martian Guide concept planner)");
  L.push(`Route: ${P.map((p,k)=>wpName(p,k)).join(" > ")}${W.ret?" > back to start":""}`);
  L.push(`Path choice: ${W.safe?RNAME[W.rmode]:"Straight line"}`);
+ L.push(`Suit: ${SUITS[W.suitModel].name}${R.coolFail?" | WRONG SUIT FOR MARS: its sublimator needs vacuum and cannot cool you in Mars air":""}`);
  L.push(`Mode: ${W.mode==="foot"?"on foot":"with a rover"} | ${fmtKm(R.km)} ${W.ret?"round trip":"one way"} | climb ${n0(R.climb)} m | steepest ${R.maxSl.toFixed(0)} deg`);
  L.push(`Season: Mars Year ${mt.my}, Ls ${mt.Ls.toFixed(0)} deg | sunrise ${hm(R.sunrise)}, sunset ${hm(R.sunset)} local solar time`);
  L.push(`Timing: leave ${hm(W.start)}, back by ${hm(R.endH)} | suit time ${fmtH(R.need)} of ${W.suit} h (reserve ${fmtH(W.res)})`);
  L.push("Resources (SIMULATED educational estimate, not real suit data): "+resRows().map(r=>`${r.n.toLowerCase()} ${r.f(r.a)} of ${r.f(r.b)}`).join(", "));
- L.push(pk?`TURN BACK by ${fmtKm(pk.km)} (about ${hm(R.sunH(pk.t))}, limited by ${R.pnrBy==="time"?"suit time":R.pnrBy+" (simulated)"}) at ${ll4(pk)}`:"Within the suit budget the whole way.");
+ L.push(pk?`TURN BACK by ${fmtKm(pk.km)} (about ${hm(R.sunH(pk.t))}, limited by ${({time:"suit time",o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",co2:"CO2 scrubber"})[R.pnrBy]||R.pnrBy} (simulated)) at ${ll4(pk)}`:"Within the suit budget the whole way.");
  L.push("","Points:");
  P.forEach((p,k)=>{const s=R.S.find(x=>x.wp===k&&!(k===0&&x.km>0));L.push(`${k===0?"S":k}. ${wpName(p,k)} | ${ll4(p)} | ${fmtElev(elev(p.lat,p.lon))}${s&&k?` | arrive ${hm(R.sunH(s.t-(s.dwell||0)))}`:""}${p.stop?` | stop ${p.dwell} min`:""}`);
   if(p.stop)brief(p).forEach(x=>L.push(`   - ${x[0]}: ${x[1].replace(/<[^>]+>/g,"")}`))});
@@ -384,10 +385,10 @@ function renderExtra(){const box=$("k-extra");if(!box||$("cond").hidden)return;c
   const r=$("k-tau");r.value=condTau;r.oninput=()=>{condTau=+r.value;box.dataset.t=0;renderExtra()}}
  if(now-(+box.dataset.t||0)<4000)return;box.dataset.t=now;
  $("k-tauv").textContent=condTau.toFixed(1);$("k-taun").textContent=condTau<.7?"Clear for Mars (typical outside the dusty season).":condTau<1.5?"Hazy: typical of the dusty season (Ls 180°–360°).":condTau<3?"A regional dust storm.":"A global dust storm, like the one that ended Opportunity in 2018 (τ above 10 at its peak).";
- const P=solarSol(s.lat,mt.dec,condTau,now),kwh=P.Wh*.2/1000,pct=P.clear?P.Wh/P.clear*100:0,bat=kwh*10/1.2;
+ const P=solarSol(s.lat,mt.dec,condTau,now),kwh=P.Wh*.2/1000,pct=P.clear?P.Wh/P.clear*100:0,bkWh=caps().bat/1000,bat=kwh*10/bkWh;
  $("k-sol").innerHTML=`<div><span>Sunlight at the top of the air</span><b>${Math.round(P.S)} W/m²</b></div><div><span>Peak on the ground</span><b>${Math.round(P.peak)} W/m²</b></div>
   <div><span>1 m² panel per sol</span><b>${kwh.toFixed(2)} kWh</b></div><div><span>Versus a dust-free sky</span><b>${Math.round(pct)}%</b></div>
-  <div class="wide"><span>A 10 m² array would recharge the 1.2 kWh suit battery</span><b>${bat<.1?"less than once":bat.toFixed(1)+" times"} per sol</b></div>`;
+  <div class="wide"><span>A 10 m² array would recharge the ${bkWh.toFixed(2)} kWh suit battery</span><b>${bat<.1?"less than once":bat.toFixed(1)+" times"} per sol</b></div>`;
  const L=earthLink(now),c=nextConj(now),f=d=>new Date(d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
  $("k-earth").innerHTML=`<div><span>Distance to Earth</span><b>${(L.au*AU_KM/1e6).toFixed(0)} million km</b></div><div><span>Radio delay, one way</span><b>${L.min.toFixed(1)} min</b></div>
   <div><span>Question and answer</span><b>${(2*L.min).toFixed(0)} min</b></div><div><span>Sun–Earth–Mars angle</span><b>${L.elong.toFixed(1)}°</b></div>`;
@@ -1102,11 +1103,13 @@ const BUD={state:0,obj:null};
 function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
 function povBuddy(a,dt){if(BUD.state===0){BUD.state=1;(window.THREE.GLTFLoader?Promise.resolve():loadScript("vendor/GLTFLoader.js")).then(()=>window.MeshoptDecoder?0:loadScript("vendor/meshopt_decoder.js"))
   .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
-   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2;try{povRealArms(o)}catch(e){}},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
+   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2;try{povRealArms(o)}catch(e){}try{BUD.B=buddyRig(o)}catch(e){BUD.B=null}},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
  const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on)return;
  const yaw=(POV.yaw||0)*D2R,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),ahead=7,side=2.4;
- const x=a.x+fx*ahead+rx*side,z=a.z+fz*ahead+rz*side,y=groundY(x,z),bob=Math.abs(Math.sin((POV.bob||0)+1.3))*.035*(POV.bobA||0);
- o.position.set(x,y+bob,z);o.rotation.set(0,Math.PI-yaw+Math.sin((POV.bob||0)*.5)*.04*(POV.bobA||0),Math.sin((POV.bob||0)+1.3)*.015*(POV.bobA||0))}
+ const x=a.x+fx*ahead+rx*side,z=a.z+fz*ahead+rz*side,y=groundY(x,z);
+ const moved=BUD.last?Math.hypot(x-BUD.last.x,z-BUD.last.z):0;BUD.last={x,z};
+ if(BUD.B){o.position.set(x,y,z);o.rotation.set(0,Math.PI-yaw,0);buddyWalk(BUD.B,moved<50?moved:0,dt)}
+ else{const bob=Math.abs(Math.sin((POV.bob||0)+1.3))*.035*(POV.bobA||0);o.position.set(x,y+bob,z);o.rotation.set(0,Math.PI-yaw,0)}}
 
 // ---- your own arms: the forearms and gloves cut from the same NASA Z2 model (no rig, so each arm is cut at the elbow and raised into view).
 // Model frame: front is +z, y up; the wearer's right arm is at -x. Wrists sit near (+/-0.28, 1.13, 0.50) m.
@@ -1123,6 +1126,46 @@ function povRealArms(src){let mesh=null;src.updateMatrixWorld(true);src.traverse
   const P=new THREE.Group();P.position.set(-.28*sx,-1.13,-.50);P.add(m);
   const R=new THREE.Group();R.rotation.set(POV.ra.th,Math.PI,0);R.add(P);R.scale.setScalar(POV.ra.k/hand.scale.x);R.userData.real=1;
   hand.children.forEach(c=>c.visible=false);hand.add(R);hand.userData.real=R});Object.assign(POV.gp,{x:.25,y:.25,z:.6})}
+
+// ---- your hands move (Dec 2026): they swing opposite each other with every step, rise and fall a little as you breathe when standing,
+// lag behind quick head turns, and lift slightly when you look down at the ground. Decorative, like the gloves themselves.
+const HM={t:0,lagY:0,lagP:0,py:0,pp:0};
+function povHands(G,sw,by,dt){HM.t+=dt;const a=POV.bobA||0,ph=(POV.bob||0)*.5,idle=1-Math.min(1,a*1.5),br=Math.sin(HM.t*2*Math.PI*.25)*.006*idle;
+ const yw=POV.lk.yaw||0,pt=POV.lk.pitch||0,k=Math.min(1,dt*6);HM.lagY+=((yw-HM.py)*.0016-HM.lagY)*k;HM.lagP+=((pt-HM.pp)*.0016-HM.lagP)*k;HM.py=yw;HM.pp=pt;
+ const look=Math.max(0,-pt)/40*.05;
+ [[POV.hL,-1,0],[POV.hR,1,Math.PI]].forEach(([h,s,o])=>{const sg=Math.sin(ph*2+o),swing=sg*.05*a,lift=Math.max(0,sg)*.012*a;
+  h.position.set(s*G.x+(s>0?.01:0)+sw-HM.lagY*s*.3-HM.lagY,-G.y-(s>0?.01:0)-by*.6+lift+br+look-HM.lagP,-G.z-(s>0?.02:0)-swing);
+  h.rotation.set(G.rx+swing*1.4+br*2,s*G.ry,-s*G.rz+Math.sin(HM.t*.9+o)*.015*idle)})}
+// ---- buddy rig (Dec 2026): the Z2 model has no skeleton, so we add one. Joints measured on the model (metres, model frame, front = +z):
+// hips (+/-0.10, 0.78, 0.02), knees (+/-0.17, 0.45, 0.04), shoulders (+/-0.28, 1.36, 0.08), elbows (+/-0.30, 1.22, 0.38).
+// Each vertex is weighted to its nearest bones with smooth blends across every joint, so the suit bends instead of breaking.
+const sst=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+function buddyRig(root){let mesh=null;root.updateMatrixWorld(true);root.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh&&!mesh)mesh=m});if(!mesh)return null;
+ const g=mesh.geometry,pos=g.attributes.position,arr=pos.array||(pos.data&&pos.data.array),sc=pos.normalized?(arr instanceof Int16Array?1/32767:arr instanceof Int8Array?1/127:arr instanceof Uint16Array?1/65535:1/255):1,M=mesh.matrixWorld,v=new THREE.Vector3(),n=pos.count;
+ const J=[["root",null,0,.85,.02],["hipL",0,.10,.78,.02],["kneeL",1,.17,.45,.04],["hipR",0,-.10,.78,.02],["kneeR",3,-.17,.45,.04],["shL",0,.28,1.36,.08],["elL",5,.30,1.22,.38],["shR",0,-.28,1.36,.08],["elR",7,-.30,1.22,.38]];
+ const bones=J.map(([nm,p,x,y,z])=>{const b=new THREE.Bone();b.name=nm;b.userData.w=new THREE.Vector3(x,y,z);return b});
+ J.forEach(([nm,p],i)=>{const b=bones[i];if(p===null){b.position.copy(b.userData.w);root.add(b)}else{b.position.copy(b.userData.w).sub(bones[p].userData.w);bones[p].add(b)}});
+ const SI=new Uint16Array(n*4),SW=new Float32Array(n*4);
+ for(let i=0;i<n;i++){v.set(pos.getX(i)*sc,pos.getY(i)*sc,pos.getZ(i)*sc).applyMatrix4(M);const x=v.x,y=v.y,z=v.z,L=x>=0;let w=[[0,1]];
+  if(y<.88&&z<.35){const h=sst(.88,.70,y),kn=sst(.52,.38,y),hb=L?1:3;w=[[0,1-h],[hb,h*(1-kn)],[hb+1,h*kn]]}
+  else if(y>.95&&y<1.47&&((Math.abs(x)>.2&&z>.12)||Math.abs(x)>.31)){const s=sst(1.47,1.32,y)*sst(.18,.26,Math.abs(x)),el=sst(.33,.43,z),sb=L?5:7;w=[[0,1-s],[sb,s*(1-el)],[sb+1,s*el]]}
+  w=w.filter(q=>q[1]>1e-4);const tot=w.reduce((a,q)=>a+q[1],0)||1;for(let k=0;k<4;k++){const q=w[k];SI[i*4+k]=q?q[0]:0;SW[i*4+k]=q?q[1]/tot:0}}
+ const geo=g.clone();geo.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(SI,4));geo.setAttribute("skinWeight",new THREE.Float32BufferAttribute(SW,4));
+ const mat=mesh.material.clone();mat.skinning=true;const sk=new THREE.SkinnedMesh(geo,mat);sk.position.copy(mesh.position);sk.quaternion.copy(mesh.quaternion);sk.scale.copy(mesh.scale);sk.frustumCulled=false;
+ mesh.parent.add(sk);mesh.parent.remove(mesh);root.updateMatrixWorld(true);const skel=new THREE.Skeleton(bones);sk.bind(skel);
+ const B={};bones.forEach(b=>{B[b.name]=b;b.userData.q0=b.quaternion.clone();b.userData.p0=b.position.clone()});return B}
+// one frame of the walk: phase from the distance walked (a stride is about 1.4 m at suit pace), capped at a real cadence when the sim runs fast
+const _eB=new THREE.Euler(),_qq=new THREE.Quaternion();
+function boneRot(b,x,y,z){_qq.setFromEuler(_eB.set(x,y,z));b.quaternion.copy(b.userData.q0).multiply(_qq)}
+function buddyWalk(B,moved,dt){const st=BUD.st||(BUD.st={ph:0,amp:0,t:0});st.t+=dt;
+ const dph=Math.min(moved/1.4*2*Math.PI,dt*2*Math.PI*.95);st.ph+=dph;const target=moved>.002?1:0;st.amp+=(target-st.amp)*Math.min(1,dt*3);
+ const a=st.amp,p=st.ph,breath=Math.sin(st.t*2*Math.PI*.25)*(1-a);
+ // legs: hip swing about 20 deg each way; the knee bends most while the leg swings forward, about 35 deg
+ [["hipL","kneeL",0],["hipR","kneeR",Math.PI]].forEach(([h,k,o])=>{const s=Math.sin(p+o),swingFwd=Math.max(0,Math.cos(p+o));boneRot(B[h],-.34*s*a,0,0);boneRot(B[k],(.12+.5*swingFwd*swingFwd)*a,0,0)});
+ // arms swing opposite to the legs, elbows flex a little on the back swing
+ [["shL","elL",Math.PI],["shR","elR",0]].forEach(([sh,el,o])=>{const s=Math.sin(p+o);boneRot(B[sh],-.22*s*a+.02*breath,0,0);boneRot(B[el],(.08+.1*Math.max(0,-s))*a,0,0)});
+ // pelvis bob (lowest at heel strike), a little torso roll, breathing when standing
+ const R=B.root;R.position.copy(R.userData.p0);R.position.y+=(Math.abs(Math.cos(p))*.035-.02)*a+.003*breath;boneRot(R,.04*a,.05*Math.sin(p)*a,.025*Math.sin(p)*a)}
 // ---- helmet sound (off until the user turns it on): breathing, suit fan, thin muffled wind, radio static when the link drops.
 // Mars air is about 1% as thick as Earth's, so outside sound is faint and loses its highs (as Perseverance's microphones recorded).
 const SND={ctx:null,on:false,g:{}};
@@ -1256,7 +1299,7 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  const enc=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;if(!POV.lin){POV.lin=1;[POV.scene,POV.ov].forEach(o=>o.traverse(m=>{const mt=m.material;if(mt&&mt.color&&!mt.isShaderMaterial&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}}))}
  SKY.position.copy(POV.cam.position);const tmO=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;_renderHud(POV.scene,POV.cam);
  renderer.clearDepth();POV.ovCam.aspect=Wd/Ht;POV.ovCam.updateProjectionMatrix();const ph=Wd<=760,sw=Math.sin(POV.bob*.5)*.012*POV.bobA;
- POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;const G=POV.gp;POV.hL.position.set(-G.x+sw,-G.y-by*.6,-G.z);POV.hL.rotation.set(G.rx,-G.ry,G.rz);POV.hR.position.set(G.x+.01+sw,-G.y-.01-by*.6,-G.z-.02);POV.hR.rotation.set(G.rx,G.ry,-G.rz);
+ POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;const G=POV.gp;povHands(G,sw,by,dt);
  POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;renderer.toneMapping=tmO;
  // mini-map: the real map, top-down, heading-up, around the astronaut
  const mm=POV.el&&POV.el.querySelector(".pv-mini");if(mm&&!mm.hidden){const r=mm.getBoundingClientRect(),hr2=host.getBoundingClientRect(),x=r.left-hr2.left,y=r.top-hr2.top,w=r.width,h=r.height;
