@@ -465,6 +465,7 @@ h2{font-size:23px}
   <button id="zout" aria-label="Zoom out">−</button>
   <button id="home" aria-label="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5L10 3l7 6.5M5.5 8v8.5h9V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   <button id="tilt" aria-pressed="false" aria-label="3D tilted view">3D</button>
+  <button id="sunbtn" aria-pressed="true" aria-label="Real sunlight: show day and night for the current Mars time" title="Real sunlight (day and night now)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   <button aria-label="Point north"><svg id="compass" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l3.2 7.5H6.8z" fill="#F2B544"/><path d="M10 17.5l3.2-7.5H6.8z" fill="currentColor" opacity=".55"/></svg></button>
   <button id="spin" aria-pressed="true" aria-label="Auto spin"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 3.5v3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
@@ -848,11 +849,11 @@ const starMat=new THREE.ShaderMaterial({uniforms:starU,transparent:true,depthWri
   const g=Math.random(),c=g<.03?[1,.82,.4]:g<.05?[.88,.67,1]:[.85,.88,.95];tn.set(c,i*3);bg[i]=g<.05?1:0}
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(p,3));g.setAttribute("ph",new THREE.BufferAttribute(ph,1));g.setAttribute("tint",new THREE.BufferAttribute(tn,3));g.setAttribute("big",new THREE.BufferAttribute(bg,1));scene.add(new THREE.Points(g,starMat))}
 // atmosphere glow from space, butterscotch sky when close to the ground
-const atmU={C:{value:new THREE.Vector3()},sky:{value:0}};
+const atmU={C:{value:new THREE.Vector3()},sky:{value:0},S:{value:new THREE.Vector3(0,0,1)},real:{value:1}};
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.06,96,64),new THREE.ShaderMaterial({uniforms:atmU,side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:`varying vec3 vP;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vP=mv.xyz;gl_Position=projectionMatrix*mv;}`,
-fragmentShader:`uniform vec3 C;uniform float sky;varying vec3 vP;void main(){vec3 rd=normalize(vP);float t=dot(C,rd);float d=sqrt(max(dot(C,C)-t*t,0.));vec3 col=vec3(0.);
-if(t>0.){float g=d<1.?exp(-(1.-d)/.004)*.9:exp(-(d-1.)/.016);col+=mix(vec3(1.,.72,.52),vec3(.66,.76,.9),clamp((d-1.)/.03,0.,1.))*g*.55*(1.-sky*.7);}
+fragmentShader:`uniform vec3 C;uniform float sky;uniform vec3 S;uniform float real;varying vec3 vP;void main(){vec3 rd=normalize(vP);float t=dot(C,rd);float d=sqrt(max(dot(C,C)-t*t,0.));vec3 col=vec3(0.);
+if(t>0.){float g=d<1.?exp(-(1.-d)/.004)*.9:exp(-(d-1.)/.016);vec3 ln=normalize(rd*t-C);float lit=mix(1.,.15+1.05*smoothstep(-.25,.35,dot(ln,S)),real);col+=mix(vec3(1.,.72,.52),vec3(.66,.76,.9),clamp((d-1.)/.03,0.,1.))*g*.55*(1.-sky*.7)*lit;}
 if(sky>0.){vec3 up=normalize(-C);float el=dot(rd,up);float hz=1.-clamp(el*1.5,0.,1.);col+=sky*mix(vec3(.26,.16,.12),vec3(.86,.6,.43),pow(hz,2.2));}
 gl_FragColor=vec4(col,1.);}`})));
 
@@ -868,18 +869,21 @@ const blank=new THREE.DataTexture(new Uint8Array([92,58,44,255]),1,1);blank.need
 // overlay canvas (survival score, ice, sunlight)
 const ovCanvas=document.createElement("canvas");ovCanvas.width=CW;ovCanvas.height=CH;const ovCtx=ovCanvas.getContext("2d"),ovImg=ovCtx.createImageData(CW,CH);
 const ovTex=new THREE.CanvasTexture(ovCanvas);ovTex.wrapS=THREE.RepeatWrapping;
-const SH={ov:{value:ovTex},ovOn:{value:0},haze:{value:0}};
+const SH={ov:{value:ovTex},ovOn:{value:0},haze:{value:0},uS:{value:new THREE.Vector3(0,0,1)},uReal:{value:1}};
 const STOPS=[[43,27,78],[122,44,134],[217,72,110],[255,179,92],[255,247,194]];
 const rampC=t=>{const x=clamp(t)*(STOPS.length-1),i=Math.min(STOPS.length-2,Math.floor(x)),u=x-i;return STOPS[i].map((v,k)=>v+(STOPS[i+1][k]-v)*u)};
 function paintOverlay(){SH.ovOn.value=overlay==="none"?0:1;if(overlay==="none")return;for(let i=0;i<N;i++){const v=overlay==="score"?(score[i]<0?-1:score[i]/100):overlay==="water"?f.water[i]:overlay==="sun"?f.sun[i]:window.ovExtra?window.ovExtra(overlay,i):-1,o=i*4;if(v<0){ovImg.data[o+3]=0;continue}const c=rampC(v);ovImg.data[o]=c[0];ovImg.data[o+1]=c[1];ovImg.data[o+2]=c[2];ovImg.data[o+3]=overlay==="score"?195:175}ovCtx.putImageData(ovImg,0,0);ovTex.needsUpdate=true}
 
 // ---------- terrain: 8x4 regions (45°) -> 2x2 detail patches (22.5°) -> sharp close-up areas
 const VS=`varying vec2 vG;varying vec3 vN;varying float vD;void main(){vG=uv;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`;
-const FS=`uniform sampler2D map;uniform vec4 rect;uniform sampler2D ov;uniform float ovOn;uniform float haze;varying vec2 vG;varying vec3 vN;varying float vD;
+const FS=`uniform sampler2D map;uniform vec4 rect;uniform sampler2D ov;uniform float ovOn;uniform float haze;uniform vec3 uS;uniform float uReal;varying vec2 vG;varying vec3 vN;varying float vD;
 void main(){vec2 l=(vG-rect.xy)/rect.zw;vec3 c=texture2D(map,l).rgb;vec4 o=texture2D(ov,vG);c=mix(c,o.rgb,o.a*ovOn);
-vec3 L=normalize(vec3(-.42,.5,.76));float d=max(dot(normalize(vN),L),0.);c*=.46+.62*d;
+vec3 N=normalize(vN);vec3 L=normalize(vec3(-.42,.5,.76));float d=max(dot(N,L),0.);float head=.46+.62*d;
+float mu=dot(N,uS);float day=smoothstep(-.10,.16,mu);float sunlit=.30+.78*max(mu,0.)+.10*d;
+vec3 real=c*mix(vec3(.13,.11,.13),vec3(sunlit),day);real+=c*vec3(.30,.10,.04)*(smoothstep(-.10,.02,mu)-smoothstep(.02,.16,mu))*.6;
+c=mix(c*head,real,uReal);
 c=mix(c,vec3(.8,.58,.44),haze*(1.-exp(-vD/.07)));gl_FragColor=vec4(c,1.);}`;
-const makeMat=()=>new THREE.ShaderMaterial({uniforms:{map:{value:blank},rect:{value:new THREE.Vector4(0,0,1,1)},ov:SH.ov,ovOn:SH.ovOn,haze:SH.haze},vertexShader:VS,fragmentShader:FS});
+const makeMat=()=>new THREE.ShaderMaterial({uniforms:{map:{value:blank},rect:{value:new THREE.Vector4(0,0,1,1)},ov:SH.ov,ovOn:SH.ovOn,haze:SH.haze,uS:SH.uS,uReal:SH.uReal},vertexShader:VS,fragmentShader:FS});
 function buildGeo(lo0,lo1,la0,la1,sx,sy,e,holes){const n=(sx+1)*(sy+1),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),ins=holes?new Uint8Array(n):null;
 const d=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),q=new THREE.Vector3(),P=(la,lo,o)=>dirOf(la,lo,o).multiplyScalar(radiusAt(la,lo));let k=0;
 for(let j=0;j<=sy;j++){const lat=la1-(la1-la0)*j/sy;for(let i=0;i<=sx;i++){const lon=lo0+(lo1-lo0)*i/sx;P(lat,lon,d);pos[k*3]=d.x;pos[k*3+1]=d.y;pos[k*3+2]=d.z;
@@ -1100,6 +1104,38 @@ $("spin").onclick=()=>{spinning=!spinning&&!reduceMotion;$("spin").setAttribute(
 $("compass").parentElement.onclick=()=>flyTo(CAM.lat,CAM.lon,CAM.range,CAM.tilt/D2R,0);
 $("tilt").onclick=()=>{if(CAM.tilt>.05)flyTo(CAM.lat,CAM.lon,CAM.range,0,CAM.heading/D2R);else flyTo(CAM.lat,CAM.lon,Math.min(CAM.range,.5),58,CAM.heading/D2R)};
 
+
+// ---------- real sunlight and moons (Dec 2026)
+// Sun: the subsolar point comes from the Mars24 clock (marsTime): latitude = solar declination, longitude where local true solar time is 12:00.
+// Moons: real orbit radii and periods (Phobos 9,376 km / 0.31891 d, Deimos 23,463 km / 1.26244 d), in Mars's equatorial plane, drawn 4x size so they show.
+// Where along its orbit each moon is right now is NOT from an ephemeris (phase is a fixed guess), so moon positions are illustrative.
+const SUNW=new THREE.Vector3(0,0,1),_sv=new THREE.Vector3();let sunOn=true,sunT=-1e9;
+try{const v=localStorage.getItem("mg-sun");if(v==="0")sunOn=false}catch(e){}
+const MOONS=[{n:"Phobos",a:9376,P:.31891,r:11.1,ph:0},{n:"Deimos",a:23463,P:1.26244,r:6.2,ph:2.1}];
+const MROT=1.0259568; // Mars sidereal day in Earth days
+const moonMat=new THREE.MeshLambertMaterial({color:0x8a8078});
+const moonLight=new THREE.DirectionalLight(0xfff4e8,1.25);scene.add(moonLight);scene.add(new THREE.AmbientLight(0x2a2220,.35));
+MOONS.forEach(m=>{const g=new THREE.IcosahedronGeometry(1,2),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),k=.82+.18*Math.sin(x*5.1+y*3.7)*Math.cos(z*4.3);q.setXYZ(i,x*k*1.18,y*k*.86,z*k)}g.computeVertexNormals();
+ m.mesh=new THREE.Mesh(g,moonMat);m.mesh.scale.setScalar(m.r/RM*4);scene.add(m.mesh);
+ const pts=[];for(let i=0;i<=128;i++){const t=i/128*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(t),0,Math.sin(t)).multiplyScalar(m.a/RM))}
+ m.orbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xBCA89A,transparent:true,opacity:.16,depthWrite:false}));scene.add(m.orbit)});
+// planet-fixed east longitude below each moon: it moves at (orbit rate - Mars spin rate); Phobos outruns Mars, so it rises in the west
+window.moonLon=(ms)=>{const d=(ms-946728000000)/864e5;return MOONS.map(m=>((m.ph/D2R+(360/m.P-360/MROT)*d)%360+540)%360-180)};
+window.MOONS=MOONS;
+function subSolar(ms){const t=window.marsTime(ms);let lon=(12-t.mst-t.eot/15)*15;lon=((lon%360)+540)%360-180;return{lat:t.dec,lon}}
+window.subSolar=subSolar;
+function skyNow(now,alt){
+ if(typeof window.marsTime!=="function")return;
+ if(now-sunT>1000){sunT=now;const ss=subSolar(Date.now());dirOf(ss.lat,ss.lon,SUNW);
+  if(!skyNow.aimed){skyNow.aimed=1;const it=document.getElementById("intro");if(sunOn&&it&&!it.hidden)CAM.lon=((ss.lon-35)%360+540)%360-180}
+  const ml=moonLon(Date.now());MOONS.forEach((m,i)=>{dirOf(0,ml[i],m.mesh.position).multiplyScalar(m.a/RM);m.mesh.rotation.y=-ml[i]*D2R})}
+ moonLight.position.copy(SUNW).multiplyScalar(50);
+ _sv.copy(SUNW).transformDirection(camera.matrixWorldInverse);SH.uS.value.copy(_sv);atmU.S.value.copy(_sv);
+ const r=sunOn?cl((alt-.03)/.05,0,1):0;SH.uReal.value=r;atmU.real.value=r;
+ const far=cl((alt-.15)/.4,0,1);MOONS.forEach(m=>{m.mesh.visible=far>0;m.orbit.material.opacity=.16*far})}
+{const b=$("sunbtn");if(b){const set=()=>{b.setAttribute("aria-pressed",String(sunOn));b.classList.toggle("on",sunOn)};set();
+ b.onclick=()=>{sunOn=!sunOn;try{localStorage.setItem("mg-sun",sunOn?"1":"0")}catch(e){}set()}}}
+
 // ---------- status bar and loop
 function updateStatus(){$("st-load").hidden=pending<=0;$("st-load").textContent=`Loading detail (${pending})`}
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();needLOD=true}
@@ -1107,7 +1143,7 @@ new ResizeObserver(resize).observe(host);resize();
 let lastLOD=0,lastT=0;const lastCam=new THREE.Vector3();
 function loop(now){now=now||0;const dt=Math.min(64,now-lastT||16);lastT=now;stepFlight(now);if(!flight)stepCamera(now,dt);applyCamera();
 const alt=altCam(),sky=cl((.05-alt)/.038,0,1)*cl(CAM.tilt/(30*D2R),0,1);atmU.sky.value=sky;SH.haze.value=sky*.55;starU.uO.value=.75*(1-sky);if(!reduceMotion)starU.uT.value=now/1000;
-camera.updateMatrixWorld();atmU.C.value.set(0,0,0).applyMatrix4(camera.matrixWorldInverse);
+camera.updateMatrixWorld();atmU.C.value.set(0,0,0).applyMatrix4(camera.matrixWorldInverse);skyNow(now,alt);
 if(!lastCam.equals(camera.position)){lastCam.copy(camera.position);needLOD=true;$("st-alt").textContent="Eye altitude "+(alt*RM<20?(alt*RM).toFixed(1):n0(alt*RM))+" km"}
 if(needLOD&&now-lastLOD>110){lastLOD=now;updateLOD()}
 if(ring.visible)ring.scale.setScalar(Math.max(.002,camera.position.distanceTo(ring.position)*.9));if(probe.visible)probe.scale.setScalar(Math.max(.001,camera.position.distanceTo(probe.position)*.9));
@@ -1268,6 +1304,7 @@ const vm=(10.691+3e-7*D)*Math.sin(M)+.623*Math.sin(2*M)+.050*Math.sin(3*M)+.005*
 const Ls=((a+vm)%360+360)%360,L=Ls*D2R,eot=2.861*Math.sin(2*L)-.071*Math.sin(4*L)+.002*Math.sin(6*L)-vm;
 const msd=(D-4.5)/1.0274912517+44796-.0009626,mst=((24*msd)%24+24)%24,dec=Math.asin(.42565*Math.sin(L))/D2R+.25*Math.sin(L);
 return{Ls,eot,msd,mst,dec,my:Math.round((jd-2435208.5)/686.9726-Ls/360)+1}}
+window.marsTime=marsTime;
 const ltst=(mt,lon)=>(((mt.mst+lon/15+mt.eot/15)%24)+24)%24;
 const sunElev=(lat,dec,h)=>Math.asin(Math.sin(lat*D2R)*Math.sin(dec*D2R)+Math.cos(lat*D2R)*Math.cos(dec*D2R)*Math.cos((h-12)*15*D2R))/D2R;
 function dayLen(lat,dec){const x=-Math.tan(lat*D2R)*Math.tan(dec*D2R);return x<=-1?24:x>=1?0:2*Math.acos(x)/D2R/15}
@@ -2119,7 +2156,8 @@ const micro=(x,z)=>(vn(x/34,z/34)-.5)*1.1+(vn(x/9,z/9)-.5)*.35;
 function gH(x,z,dec){const ll=pll(x,z);return(elev(ll.lat,ll.lon)||POV.e0)-POV.e0+(dec?micro(x,z):0)}
 // ---- ground shader: real shape, Viking-tinted colour, decorative fine texture, sun lighting, haze
 const GVS=`varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const GFS=`uniform vec3 sun,sunC,amb,fogC,alb,camP;uniform float fogD,det,storm;varying vec3 vP;varying vec3 vN;
+const GFS=`vec3 aces(vec3 x){x*=.92;return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
+uniform vec3 sun,sunC,amb,fogC,alb,camP;uniform float fogD,det,storm;varying vec3 vP;varying vec3 vN;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int k=0;k<5;k++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
@@ -2141,7 +2179,7 @@ void main(){float d=length(vP-camP);vec3 N=normalize(vN);
  col*=L;
  float f=1.-exp(-d*fogD);f=clamp(f,0.,1.);
  col=mix(col,fogC,f);
- gl_FragColor=vec4(pow(col,vec3(1./2.2)),1.);}`;
+ gl_FragColor=vec4(pow(aces(col),vec3(1./2.2)),1.);}`;
 const GU={sun:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color()},amb:{value:new THREE.Color()},fogC:{value:new THREE.Color()},alb:{value:POV.alb},camP:{value:new THREE.Vector3()},fogD:{value:.00008},det:{value:1},storm:{value:0}};
 const gNear=new THREE.ShaderMaterial({uniforms:GU,vertexShader:GVS,fragmentShader:GFS});
 const gFar=new THREE.ShaderMaterial({uniforms:Object.assign({},GU,{det:{value:0}}),vertexShader:GVS,fragmentShader:GFS});
@@ -2161,16 +2199,20 @@ function groundY(x,z){const G=POV.nh;if(G){const fx=(x-G.x0)/G.st,fz=(z-G.z0)/G.
  y=k=>G.p[k*3+1],a=y(j*W1+i),b=y(j*W1+i+1),c=y((j+1)*W1+i),d=y((j+1)*W1+i+1);
  return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}}return gH(x,z,true)}
 // ---- sky dome: butterscotch by day, blue around a low sun (as seen from Mars rovers), dark at night; dust storm turns it brown
-const SKY=new THREE.Mesh(new THREE.SphereGeometry(50000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sun:GU.sun,storm:{value:0},el:{value:20}},
+const SKY=new THREE.Mesh(new THREE.SphereGeometry(50000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sun:GU.sun,storm:{value:0},el:{value:20},m1:{value:new THREE.Vector3(0,-1,0)},m2:{value:new THREE.Vector3(0,-1,0)},r1:{value:.002},r2:{value:.0005},e1:{value:1},e2:{value:1}},
  vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
- fragmentShader:`uniform vec3 sun;uniform float storm,el;varying vec3 vD;
+ fragmentShader:`uniform vec3 sun,m1,m2;uniform float storm,el,r1,r2,e1,e2;varying vec3 vD;
+vec3 aces(vec3 x){x*=.92;return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 moon(vec3 rd,vec3 m,float r,vec3 sky,vec3 L,float ec){float cm=dot(rd,m);if(cm<cos(r))return sky;vec3 q=(rd-m*cm)/sin(r);float qq=dot(q,q);if(qq>1.)return sky;vec3 n=q-m*sqrt(1.-qq);float lit=max(dot(n,L),0.)*ec;vec3 mc=vec3(.46,.41,.37)*(.04+1.25*lit);float a=smoothstep(1.,.86,qq);return mix(sky,mc+sky*.55,a);}
+
  void main(){float up=clamp(vD.y,-.1,1.),day=smoothstep(-6.,8.,el),mu=max(dot(normalize(vD),sun),0.);
   vec3 hor=vec3(.80,.62,.46),zen=vec3(.50,.36,.28);vec3 c=mix(hor,zen,pow(max(up,0.),.6));
   vec3 blue=vec3(.45,.62,.85);c=mix(c,blue,pow(mu,8.)*(.25+.55*(1.-smoothstep(0.,25.,el))));
-  c+=vec3(1.,.97,.92)*smoothstep(.9994,.9998,mu)*1.4;
+  c=moon(normalize(vD),m1,r1,c,sun,e1);c=moon(normalize(vD),m2,r2,c,sun,e2);
+  float clear=1.-storm*.85;c+=vec3(1.,.97,.92)*smoothstep(.999975,.999990,mu)*3.2*clear;c+=vec3(1.,.86,.66)*(pow(mu,60.)*.28+pow(mu,700.)*.6)*clear*smoothstep(-2.,6.,el);
   vec3 night=vec3(.02,.02,.035);c=mix(night,c,day);
   c=mix(c,vec3(.55,.36,.22)*(.35+.65*day),storm*.85);
-  gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`}));
+  vec3 tc=c/(1.+max(c-vec3(.9),0.)*.9);gl_FragColor=vec4(pow(clamp(tc,0.,1.),vec3(1./2.2)),1.);}`}));
 SKY.frustumCulled=false;SKY.renderOrder=-1;POV.scene.add(SKY);
 // ---- decorative rocks scattered on the ground near the astronaut (deterministic, so the same spot always looks the same)
 const sunL=new THREE.DirectionalLight(0xffffff,1),ambL=new THREE.HemisphereLight(0xd8b08a,0x5a3a28,.6);POV.scene.add(sunL,ambL);
@@ -2205,7 +2247,53 @@ function povHabitat(){if(POV.hab){POV.scene.remove(POV.hab)}const g=new THREE.Gr
  // place it a little behind the start, so the walk begins outside and the return walk ends facing it
  const R0=R&&R.S&&R.S.length>1?R.S:null;let dx=0,dz=40;if(R0){const a=pxz(R0[0].lat,R0[0].lon),k=Math.min(R0.length-1,4),b=pxz(R0[k].lat,R0[k].lon),L=Math.hypot(b.x-a.x,b.z-a.z)||1;dx=-(b.x-a.x)/L*40;dz=-(b.z-a.z)/L*40}
  g.traverse(m=>{const mt=m.material;if(mt&&mt.color&&POV.lin&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}});POV.habP.set(dx,0,dz);POV.habP.y=gH(dx,dz,true);g.position.copy(POV.habP);g.rotation.y=Math.atan2(dx,dz);POV.hab=g;POV.scene.add(g);POV.rc=null}
-// ---- dust (storm only)
+
+// ---- moons in the helmet sky (Dec 2026): direction and size from the real orbits; phase lit by the real sun direction.
+// Phobos (11 km, 6,000 km up when overhead) looks about a third the width of the Moon from Earth; Deimos looks like a bright star.
+// Where each moon is along its orbit is a fixed guess, not an ephemeris.
+const _up=new THREE.Vector3(),_ea=new THREE.Vector3(),_no=new THREE.Vector3(),_mp=new THREE.Vector3(),_rel=new THREE.Vector3();
+// the Earth time (ms) of the planned local solar time hr at longitude lon, on the planned day
+function povMs(lon,hr){const m0=planMs(),t=window.marsTime(m0),lt=(((t.mst+lon/15+t.eot/15)%24)+24)%24;let dh=hr-lt;if(dh<-12)dh+=24;if(dh>12)dh-=24;return m0+dh*3698968}
+window.povMs=povMs;
+function povMoons(lat,lon,ms){if(!window.moonLon)return;const U=SKY.material.uniforms,ml=moonLon(ms);
+ dirOf(lat,lon,_up);dirOf(lat,lon+.01,_ea).sub(_up).normalize();dirOf(lat+.01,lon,_no).sub(_up).normalize();
+ const ss=subSolar(ms),sw=dirOf(ss.lat,ss.lon,new THREE.Vector3());
+ MOONS.forEach((m,i)=>{dirOf(0,ml[i],_mp).multiplyScalar(m.a/RM);
+  // eclipse: the moon is in Mars's shadow when it is behind the planet and within one Mars radius of the shadow axis
+  const along=_mp.dot(sw),off=Math.sqrt(Math.max(0,_mp.lengthSq()-along*along));U[i?"e2":"e1"].value=along<0?Math.min(1,Math.max(.02,(off-.97)/.06)):1;
+  _rel.copy(_mp).sub(_up);const dk=_rel.length()*RM,v=U[i?"m2":"m1"].value;
+  v.set(_rel.dot(_ea),_rel.dot(_up),-_rel.dot(_no)).normalize();U[i?"r2":"r1"].value=Math.max(Math.atan(m.r/dk),i?.0016:.0034);
+  // visor tag when the moon is above the horizon and in front of the camera
+  const tag=povMoonTag(i,m.n);if(tag){_mp.copy(v).multiplyScalar(5000).add(POV.cam.position).project(POV.cam);const vis=v.y>0&&_mp.z<1&&Math.abs(_mp.x)<.92&&Math.abs(_mp.y)<.85;tag.hidden=!vis;
+   if(vis){const r=POV.el.getBoundingClientRect();tag.style.left=((_mp.x*.5+.5)*r.width)+"px";tag.style.top=((-_mp.y*.5+.5)*r.height)+"px";tag.querySelector("i").textContent=U[i?"e2":"e1"].value<.5?"in Mars's shadow":Math.round(Math.asin(v.y)/D2R)+"° up"}}})}
+function povMoonTag(i,n){if(!POV.el)return null;let t=POV.el.querySelector('.pv-moon[data-m="'+i+'"]');if(!t){t=document.createElement("div");t.className="pv-moon";t.dataset.m=i;t.innerHTML="<b></b><i></i>";t.querySelector("b").textContent=n;t.hidden=true;POV.el.appendChild(t)}return t}
+// ---- dust devils: common on Mars from late morning to mid afternoon (seen by Spirit, Curiosity and Perseverance). Decorative; not from data.
+const DEV=[];(function(){for(let k=0;k<3;k++){const n=1400,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),ph=new Float32Array(n);for(let i=0;i<n;i++){ph[i]=Math.random()}
+ g.setAttribute("position",new THREE.BufferAttribute(p,3));const pt=new THREE.Points(g,new THREE.PointsMaterial({color:0x9c7658,size:24,transparent:true,opacity:0,depthWrite:false,fog:false}));pt.frustumCulled=false;POV.scene.add(pt);
+ const ang=k*2.3+.7,dist=650+k*420;DEV.push({pt,ph,ang,dist,h:380+k*160,w:22+k*10,t:Math.random()*100})}})();
+function povDevils(dt,a,gy,hr,el,st){const on=!st||st<.05?(hr>10.5&&hr<16.5&&el>15?1:0):0;
+ DEV.forEach((d,k)=>{d.vis=(d.vis||0)+(on-(d.vis||0))*Math.min(1,dt*.4);d.pt.material.opacity=.09*d.vis;if(d.vis<.01)return;d.t+=dt;
+  d.ang+=dt*.004*(k%2?1:-1);const cx=a.x+Math.sin(d.ang)*d.dist,cz=a.z-Math.cos(d.ang)*d.dist,cy=groundY(cx,cz),p=d.pt.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){const f=(d.ph[i]+d.t*.05)%1,r=d.w*(.45+f*f*2.2)*(.8+.4*Math.sin(i*1.7)),th=d.ph[i]*60+d.t*(2.6-f);p.setXYZ(i,cx+Math.cos(th)*r,cy+f*d.h,cz+Math.sin(th)*r)}p.needsUpdate=true})}
+// ---- helmet sound (off until the user turns it on): breathing, suit fan, thin muffled wind, radio static when the link drops.
+// Mars air is about 1% as thick as Earth's, so outside sound is faint and loses its highs (as Perseverance's microphones recorded).
+const SND={ctx:null,on:false,g:{}};
+function sndStart(){try{const C=SND.ctx||(SND.ctx=new (window.AudioContext||window.webkitAudioContext)());C.resume();if(SND.g.master){SND.g.master.gain.setTargetAtTime(.9,C.currentTime,.2);SND.on=true;return}
+ const buf=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.6+b*3}
+ const noise=()=>{const n=C.createBufferSource();n.buffer=buf;n.loop=true;n.start();return n};
+ const master=C.createGain();master.gain.value=0;master.connect(C.destination);master.gain.setTargetAtTime(.9,C.currentTime,.3);
+ const bf=C.createBiquadFilter();bf.type="bandpass";bf.frequency.value=650;bf.Q.value=.7;const bg=C.createGain();bg.gain.value=0;noise().connect(bf).connect(bg).connect(master);
+ const fan=C.createOscillator();fan.type="sawtooth";fan.frequency.value=118;const ff=C.createBiquadFilter();ff.type="lowpass";ff.frequency.value=320;const fg=C.createGain();fg.gain.value=.018;fan.connect(ff).connect(fg).connect(master);fan.start();
+ const fn=C.createBiquadFilter();fn.type="lowpass";fn.frequency.value=900;const fng=C.createGain();fng.gain.value=.03;noise().connect(fn).connect(fng).connect(master);
+ const wf=C.createBiquadFilter();wf.type="lowpass";wf.frequency.value=180;const wg=C.createGain();wg.gain.value=.04;noise().connect(wf).connect(wg).connect(master);
+ const hp=C.createBiquadFilter();hp.type="highpass";hp.frequency.value=2200;const rg=C.createGain();rg.gain.value=0;noise().connect(hp).connect(rg).connect(master);
+ SND.g={master,bg,wg,rg,fg};SND.on=true}catch(e){SND.on=false}}
+function sndStop(){if(SND.ctx&&SND.g.master)SND.g.master.gain.setTargetAtTime(0,SND.ctx.currentTime,.15);SND.on=false}
+function povSound(st,day){if(!SND.on||!SND.ctx)return;const C=SND.ctx,t=C.currentTime,G=SND.g;
+ const br=.5+.5*Math.sin(t*2*Math.PI*.27),fast=POV.scn==="leak"?1.7:1;G.bg.gain.setTargetAtTime(.10*Math.pow(Math.max(0,Math.sin(t*2*Math.PI*.27*fast)),2),t,.05);
+ G.wg.gain.setTargetAtTime(.035+.22*st,t,.4);const lost=POV.el&&POV.el.querySelector(".pv-com.lost");G.rg.gain.setTargetAtTime(lost?.05+.04*Math.random():0,t,.05)}
+setInterval(()=>{if(SND.on&&!POV.on)sndStop()},600);
+// ---- dust (everyday haze, thicker in a storm)
 (function(){const n=2600,geo=new THREE.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*160;p[i*3+1]=Math.random()*40;p[i*3+2]=(Math.random()-.5)*160}
  geo.setAttribute("position",new THREE.BufferAttribute(p,3));POV.dust=new THREE.Points(geo,new THREE.PointsMaterial({color:0xc89a6a,size:.16,transparent:true,opacity:0,depthWrite:false}));POV.dust.frustumCulled=false;POV.scene.add(POV.dust)})();
 // ---- gloves (decorative): forearms, cuffs, hands; left wrist carries a small display
@@ -2265,13 +2353,14 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
   <div class="pv-seg" role="group" aria-label="Walking speed">${SPEEDS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${k===10}">${l}</button>`).join("")}</div>
   <span class="pv-clk" data-p="clk"></span>
   <select class="pv-scn" aria-label="Practice situation"><option value="">Nominal</option><option value="storm">Dust storm</option><option value="solar">Solar event</option><option value="leak">Suit leak</option></select>
-  <button type="button" class="pv-map">Map</button><button type="button" class="pv-x" aria-label="Leave helmet view">Exit</button></div>
- <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time. Mini-map: the real map.</p>
+  <button type="button" class="pv-snd" aria-pressed="false">Sound</button><button type="button" class="pv-map">Map</button><button type="button" class="pv-x" aria-label="Leave helmet view">Exit</button></div>
+ <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
   <p>Readouts: simulated from the planner's model (oxygen, water, battery, suit time). Suit pressure: NASA EMU operating pressure, 29.6 kPa (4.3 psi). CO₂ and heart rate: illustrative only (SIM).</p>
   <p>Decorative, not data: small rocks, fine ground texture, the habitat, the gloves, storm dust.</p></div>
  <div class="pv-hint" aria-hidden="true">Drag to look around</div>`;
  (document.querySelector(".atlas")||document.body).appendChild(el);POV.el=el;POV.tape=el.querySelector(".pv-tape");
- el.querySelector(".pv-x").onclick=()=>hudSet(false);
+ el.querySelector(".pv-x").onclick=()=>{sndStop();hudSet(false)};
+ el.querySelector(".pv-snd").onclick=e=>{const b=e.currentTarget;if(SND.on){sndStop();b.setAttribute("aria-pressed","false");b.textContent="Sound"}else{sndStart();b.setAttribute("aria-pressed","true");b.textContent="Sound on"}};
  el.querySelector(".pv-map").onclick=()=>{HUD.map=true;document.querySelector(".atlas")?.classList.add("hud-map");hudMapBtn();const hb=$("hud-back");if(hb)hb.textContent="Back to helmet view"};
  el.querySelector(".pv-play").onclick=()=>{const EP=EM.plan;if(EM.scn&&EP&&EP.pts&&EP.pts.length>1){if(!HUD.play&&EM.el>=EP.pts[EP.pts.length-1].tm-.01)EM.el=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick);return}const tot=R&&R.S.length>1?R.S[R.S.length-1].t*60:0;if(!tot)return;if(!HUD.play&&BUB.tMin>=tot-.5)BUB.tMin=0;HUD.play=!HUD.play;HUD.lastT=0;if(HUD.play)requestAnimationFrame(hudTick)};
  el.querySelectorAll(".pv-seg button").forEach(b=>b.onclick=()=>{POV.speed=+b.dataset.s;HUD.speed=SPEEDS.find(s=>s[0]===POV.speed)[2];el.querySelectorAll(".pv-seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
@@ -2312,14 +2401,15 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  gFar.uniforms.det.value=0;sunL.position.copy(S.v).multiplyScalar(100);sunL.intensity=1.2*day*(1-.75*st);ambL.intensity=.25+.5*day;
  POV.scene.fog.color.copy(GU.fogC.value);POV.scene.fog.density=GU.fogD.value;
  if(POV.win)POV.win.emissiveIntensity=day<.5?1.2:0;
- const D=POV.dust;D.material.opacity=st*.75;if(st>.02){const p=D.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)+dt*(18+6*Math.sin(i)),y=p.getY(i)-dt*.5,z=p.getZ(i)+dt*4;if(x>80)x-=160;if(y<0)y+=40;if(z>80)z-=160;p.setXYZ(i,x,y,z)}p.needsUpdate=true;D.position.set(a.x,gy-2,a.z)}
+ povMoons(P.lat,P.lon,povMs(P.lon,hr));povDevils(dt,a,gy,hr,S.el,st);povSound(st,day);
+ const D=POV.dust;D.material.opacity=Math.max(.10*day,st*.75);{const wv=.25+st;const p=D.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)+dt*(18+6*Math.sin(i))*wv,y=p.getY(i)-dt*.5*wv,z=p.getZ(i)+dt*4*wv;if(x>80)x-=160;if(y<0)y+=40;if(z>80)z-=160;p.setXYZ(i,x,y,z)}p.needsUpdate=true;D.position.set(a.x,gy-2,a.z)}
  // draw: world, then gloves on top
  renderer.setScissorTest(false);renderer.setViewport(0,0,Wd,Ht);renderer.setClearColor(0x000000,1);
  const enc=renderer.outputEncoding;renderer.outputEncoding=THREE.sRGBEncoding;if(!POV.lin){POV.lin=1;[POV.scene,POV.ov].forEach(o=>o.traverse(m=>{const mt=m.material;if(mt&&mt.color&&!mt.isShaderMaterial&&!mt._lin){mt._lin=1;mt.color.convertSRGBToLinear();if(mt.emissive)mt.emissive.convertSRGBToLinear()}}))}
- SKY.position.copy(POV.cam.position);_renderHud(POV.scene,POV.cam);
+ SKY.position.copy(POV.cam.position);const tmO=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;_renderHud(POV.scene,POV.cam);
  renderer.clearDepth();POV.ovCam.aspect=Wd/Ht;POV.ovCam.updateProjectionMatrix();const ph=Wd<=760,sw=Math.sin(POV.bob*.5)*.012*POV.bobA;
  POV.ovCam.fov=POV.cam.fov;POV.ovCam.updateProjectionMatrix();POV.hL.visible=POV.hR.visible=!ph;const G=POV.gp;POV.hL.position.set(-G.x+sw,-G.y-by*.6,-G.z);POV.hL.rotation.set(G.rx,-G.ry,G.rz);POV.hR.position.set(G.x+.01+sw,-G.y-.01-by*.6,-G.z-.02);POV.hR.rotation.set(G.rx,G.ry,-G.rz);
- POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;
+ POV.ovSun.intensity=.3+.7*day*(1-.6*st);const ac=renderer.autoClear;renderer.autoClear=false;_renderHud(POV.ov,POV.ovCam);renderer.autoClear=ac;renderer.outputEncoding=enc;renderer.toneMapping=tmO;
  // mini-map: the real map, top-down, heading-up, around the astronaut
  const mm=POV.el&&POV.el.querySelector(".pv-mini");if(mm&&!mm.hidden){const r=mm.getBoundingClientRect(),hr2=host.getBoundingClientRect(),x=r.left-hr2.left,y=r.top-hr2.top,w=r.width,h=r.height;
   flight=null;vel=null;rangeTarget=null;spinning=false;CAM.lat=P.lat;CAM.lon=P.lon;CAM.range=(ph?2.2:3.2)/RM;CAM.tilt=0;CAM.heading=POV.yaw*D2R;applyCamera();camera.aspect=w/h;camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -4123,8 +4213,8 @@ h1,h2,h3,.brand strong,.panel h2,.panel h3{font-family:var(--fd)!important;font-
 h1{font-weight:800!important}
 .brand strong{font-weight:800!important;letter-spacing:.02em!important}
 /* sentence case: no tracked capitals on labels (brand and map lettering keep theirs) */
-body *:not(.brand strong):not(svg *){text-transform:none!important}
-body *:not(.brand strong):not(svg *):not(.lab){letter-spacing:normal!important}
+body *:not(.brand strong):not(svg *):not([class*=pv-] *):not([class*=pv-]){text-transform:none!important}
+body *:not(.brand strong):not(svg *):not(.lab):not([class*=pv-] *):not([class*=pv-]){letter-spacing:normal!important}
 /* strict status colours: green = safe, amber = caution, red = danger */
 .ok,.nominal,[data-state=ok]{color:var(--nom)}
 .warn,.caution,[data-state=warn]{color:var(--warnc)}
@@ -4143,6 +4233,11 @@ button,.btn-primary,.btn-ghost{border-radius:var(--rs)}
 .nav.chrome button.on,.nav.chrome button[aria-pressed=true]{background:var(--accent)!important;color:#0D0907!important;border-color:var(--accent)!important}
 .search{position:relative}.search svg{z-index:2;pointer-events:none}.search input{padding-left:42px!important}
 
+/* moon tags in the helmet view */
+.pv-moon{position:absolute;transform:translate(14px,-50%);pointer-events:none;font:600 12px var(--fb);color:#F6EEE7;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap}.pv-moon::before{content:'';position:absolute;left:-14px;top:50%;width:9px;height:1px;background:#F6EEE7;opacity:.7}.pv-moon i{display:block;font:400 11px var(--fb);font-style:normal;opacity:.85}
+/* helmet visor HUD keeps instrument-style capitals */
+.hud .pv-ln span,.hud .pv-hd,.hud .pv-ln,.hud [class^=pv-] span{text-transform:uppercase!important;letter-spacing:.06em!important}
+.hud b{letter-spacing:.02em!important}
 @media print{
  html,body{background:#fff!important}
  #debrief,#debrief .lb-in{background:#fff!important;color:#1B1411!important}
