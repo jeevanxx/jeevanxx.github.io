@@ -1,0 +1,8 @@
+// If the browser can't run the 3D globe (no WebGL, or three.js didn't load), show a clear message with a flat map
+// and stop the rest of the page from running, instead of a black screen with errors.
+(function(){let why="";
+ if(!window.THREE)why="The 3D engine (three.js) didn't load. Check your connection and reload.";
+ else{try{const c=document.createElement("canvas");if(!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")||c.getContext("experimental-webgl"))))why="Your browser or device has 3D graphics (WebGL) turned off or unsupported."}catch(e){why="Your browser or device has 3D graphics (WebGL) turned off or unsupported."}}
+ window.__fail=function(why){window.__noGL=why;
+ document.write(`<style>body>*:not(#nogl){display:none!important}#nogl{position:fixed;inset:0;overflow:auto;background:#0D0907;color:#F6EEE7;font:15px/1.55 system-ui,sans-serif;padding:24px;box-sizing:border-box}#nogl h1{font:600 22px system-ui;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}#nogl img{width:100%;max-width:1100px;display:block;margin:16px 0;border:1px solid rgba(255,255,255,.15)}#nogl a{color:#69C3EC}</style>
+<div id="nogl" role="alert"><h1>Martian Guide</h1><p><b>Your browser can't show the 3D globe.</b> ${why}</p><p>Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on. Meanwhile, here is the flat Viking colour map of Mars that the globe uses (NASA/USGS Viking MDIM 2.1).</p><img src="tiles/base/viking.jpg" alt="Flat map of all of Mars, Viking orbiter colour mosaic"><p><a href="https://github.com/jeevanxx/jeevanxx.github.io/tree/main/martian-guide#readme">Read about Martian Guide and its data</a></p></div><plaintext style="display:none">`)};if(why)window.__fail(why)})();

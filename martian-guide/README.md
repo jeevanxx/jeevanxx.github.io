@@ -38,12 +38,17 @@ It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odysse
 - **Emergency drills:** suit leak (30 min backup oxygen, finds a rover pickup), dust storm and solar storm (nearest terrain shelter).
 - **Radio shadows:** where hills block the radio link from the habitat to the suit (ITU-R P.526 knife-edge method, 401 MHz), with a relay suggestion when a route goes silent.
 - **Helmet view:** walk the route or a drill in first person, with a visor HUD, mini-map, gloves, and readouts marked SIMULATED where they have no source.
+- **Real sunlight:** the globe shows day and night for the current Mars time (subsolar point from the Mars24 clock), with a toggle.
+- **Phobos and Deimos:** real orbit sizes and speeds (Phobos rises in the west), sun-lit phases and Mars-shadow eclipses, on the globe and in the helmet sky.
+- **Odds of getting home:** 1,000 simulated walks per plan over the model's uncertainties (effort, speed, random stops).
+- **Solar power and link to Earth:** energy per sol at a site with a dust slider; Earth distance, radio delay and solar conjunction windows from JPL planet orbit elements.
+- **Helmet view realism:** filmic lighting, the Sun at its real size from Mars with glare, everyday dust haze, afternoon dust devils and optional sound.
 - **2-minute guided demo** (press **Demo**) and a full guided tour. **One-page technical brief:** [brief.html](brief.html) ([PDF](Martian-Guide-brief.pdf)). **Demo video (2 min):** [docs/martian-guide-demo.mp4](docs/martian-guide-demo.mp4).
 
 ## Real data vs models
 | Real data, shown as published | Calculated or modelled |
 |---|---|
-| Mars Trek imagery (Viking, CTX, HiRISE, THEMIS, MOLA/HRSC), MOLA/HRSC/CTX terrain, USGS geology and interpretations, CRISM/OMEGA/THEMIS minerals, TES thermal inertia and dust, SWIM ice (60°N–60°S), Mars Odyssey neutron hydrogen beyond 60°, Perseverance and Curiosity paths, Perseverance raw images, Curiosity REMS weather and RAD dose rate, IAU names | Mars clock (Mars24 method), walking/rover speed, suit time and turn-back point, path choices (safest terrain, fastest, resource-saving), rule-based Mission Assistant answers (built only from the data and calculations listed here), simulated oxygen/water/energy use and return-to-base check (Pandolf 1977 effort model; not real suit data), radiation per walk, air pressure, survival score, science-stop suggestions. Thermal inertia and dust values are read from coloured maps, so they're relative. |
+| Mars Trek imagery (Viking, CTX, HiRISE, THEMIS, MOLA/HRSC), MOLA/HRSC/CTX terrain, USGS geology and interpretations, CRISM/OMEGA/THEMIS minerals, TES thermal inertia and dust, SWIM ice (60°N–60°S), Mars Odyssey neutron hydrogen beyond 60°, Perseverance and Curiosity paths, Perseverance raw images, Curiosity REMS weather and RAD dose rate, IAU names | Mars clock (Mars24 method), walking/rover speed, suit time and turn-back point, path choices (safest terrain, fastest, resource-saving), sunlight on the globe, moon orbits (positions along the orbit are a guess), solar power per sol (first-order dust model), Earth link and conjunctions (JPL approximate elements), Monte Carlo odds of getting home, rule-based Mission Assistant answers (built only from the data and calculations listed here), simulated oxygen/water/energy use and return-to-base check (Pandolf 1977 effort model; not real suit data), radiation per walk, air pressure, survival score, science-stop suggestions. Thermal inertia and dust values are read from coloured maps, so they're relative. |
 
 ## Data sources
 - NASA Mars Trek live map tiles (WMTS), plus the Esri OnMars CTX service it lists (credit: NASA/JPL/MSSS/Caltech Murray Lab/Esri)
@@ -94,13 +99,13 @@ Open **About the data → Scientific validation** in the app for every formula a
 In line with the Space Apps rule to state where and how AI tools were used:
 - **My part:** I chose the challenge, decided what the app should do (Marswalk planner, turn-back point, science stops, layers, demo), reviewed every version and directed the changes.
 - **AI assistance:** I used **Claude (Anthropic)** as a coding assistant to write most of the JavaScript, process the NASA datasets into map tiles, and check facts against sources.
-- **Interface design:** the first visual style (colours, fonts, panel layout, operations sidebar) was adapted from a design generated with **Google Stitch** (AI design tool), then applied to the app by hand with Claude's help. In December 2026 the interface was **redesigned with Claude** (new colours, fonts, side menu, globe labels and drawer layout). Sensor cards show only real data, never placeholder numbers.
+- **Interface design:** the first visual style (colours, fonts, panel layout, operations sidebar) was adapted from a design generated with **Google Stitch** (AI design tool), then applied to the app by hand with Claude's help. In December 2026 the interface was **redesigned with Claude** (new colours, fonts, side menu, globe labels and drawer layout), then refreshed again with Claude: a warm Mars palette, two fonts, strict status colours, real sunlight, moons, simulations and a code split. Sensor cards show only real data, never placeholder numbers.
 - **Helmet view design:** the layout of the first-person helmet view was based on AI-generated reference pictures of a helmet visor that I supplied. The view itself is drawn in code; none of those pictures appear in the app.
 - **Model check, drills, radio, demo, brief and demo video (December 2026):** written with Claude. I chose what to build and the default suit mass, and checked the results. The demo video was recorded automatically from the real app.
 - No AI-generated images are used in the app. All imagery and data come from the NASA, USGS and IAU sources above.
 
 ## Tech
-Plain HTML, CSS and JavaScript with [three.js](https://threejs.org) r128 (self-hosted in `vendor/`). Client-side app, no server: NASA/USGS/ESA data are pre-processed into `tiles/` and `data/`; live data comes from NASA Mars Trek, the USGS geologic map service and NASA's raw-image feed. Hosted on GitHub Pages.
+Plain HTML, CSS and JavaScript with [three.js](https://threejs.org) r128 (self-hosted in `vendor/`). Styles live in `css/app.css` and the code in `js/` (files numbered in load order). Close-up terrain loads only when you zoom in or plan there. Fonts: Archivo and Inter. Client-side app, no server: NASA/USGS/ESA data are pre-processed into `tiles/` and `data/`; live data comes from NASA Mars Trek, the USGS geologic map service and NASA's raw-image feed. Hosted on GitHub Pages.
 
 ---
 Made by [Jeevan J Shine](https://jeevanxx.github.io).
