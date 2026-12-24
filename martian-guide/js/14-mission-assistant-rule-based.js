@@ -105,7 +105,7 @@ function ansLayer(){const L=layerText();let t=`The base map is: <b>${esc(L.base)
  return{t,src:[],acts:[{l:"Open Layers",f:()=>{if($("layers").hidden)$("btn-layers").click()}}]}}
 // route planning: re-runs the app's own planner for "what if" answers
 function withW(ch,fn){const W=A.W,old={};for(const k in ch){old[k]=W[k];W[k]=ch[k]}try{return fn()}finally{Object.assign(W,old)}}
-const RN={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time"};
+const RN={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time",co2:"CO₂ scrubber",cool:"suit cooling (the EMU's sublimator needs vacuum and cannot work in Mars air)"};
 function verdict(R){return R.need<=R.lim&&!R.short.length}
 function ansRoute(q){const R=route(),W=A.W;
  if(!R)return{t:"You don't have a route yet. Open Marswalk, then click Mars to drop a start point and at least one more point (or pick the Jezero or Gale example). Then ask me again.",src:[],acts:[{l:"Open Marswalk",f:A.openWalk}]};

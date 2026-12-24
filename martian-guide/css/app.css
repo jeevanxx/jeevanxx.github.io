@@ -1227,6 +1227,10 @@ button,.btn-primary,.btn-ghost{border-radius:var(--rs)}
 .nav.chrome button.on,.nav.chrome button[aria-pressed=true]{background:var(--accent)!important;color:#0D0907!important;border-color:var(--accent)!important}
 .search{position:relative}.search svg{z-index:2;pointer-events:none}.search input{padding-left:42px!important}
 
+/* suit picker */
+.pv-snd{white-space:nowrap}
+.suitpick{display:flex;align-items:center;gap:10px;margin:10px 0 2px}.suitpick span{font:600 13px var(--fb);color:var(--ink2)}.suitpick select{flex:1;min-height:36px}
+#w-suitnote{margin:2px 0 10px}
 /* section 3 blocks */
 .mc{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--rs);background:rgba(255,255,255,.02)}.mc-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.mc-h b{font:600 14px var(--fb)}
 .mc-row{display:flex;gap:12px;align-items:center}.mc-p{font:800 34px/1 var(--fd);font-stretch:112%}.mc-row span{font-size:13px;color:var(--ink2)}.mc-bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:8px 0 6px}.mc-bar i{display:block;height:100%}

@@ -43,6 +43,7 @@ It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odysse
 - **Odds of getting home:** 1,000 simulated walks per plan over the model's uncertainties (effort, speed, random stops).
 - **Solar power and link to Earth:** energy per sol at a site with a dust slider; Earth distance, radio delay and solar conjunction windows from JPL planet orbit elements.
 - **Helmet view realism:** filmic lighting, the Sun at its real size from Mars with glare, everyday dust haze, afternoon dust devils and optional sound.
+- **Real spacesuits:** pick NASA's EMU (real data-book figures; it fails on Mars because its sublimator needs vacuum) or a Mars suit concept (NASA's 2026 targets: 104 kg, 8 h, evaporator cooling, LiOH CO₂ scrubber). The helmet view shows NASA's Z2 planetary suit prototype (NASA 3D Resources) as your EVA buddy.
 - **2-minute guided demo** (press **Demo**) and a full guided tour. **One-page technical brief:** [brief.html](brief.html) ([PDF](Martian-Guide-brief.pdf)). **Demo video (2 min):** [docs/martian-guide-demo.mp4](docs/martian-guide-demo.mp4).
 
 ## Real data vs models
@@ -59,6 +60,8 @@ It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odysse
 - Mars Perseverance raw images gallery, linked from science stops: https://mars.nasa.gov/mars2020/multimedia/raw-images/
 - Curiosity's proposed path up Mount Sharp (NASA), compared with the Gale plan: https://science.nasa.gov/resource/curiositys-proposed-path-up-mount-sharp/
 - NASA Worldview: Earth imagery, kept separate from the Mars map (explained in the app's About the data panel): https://worldview.earthdata.nasa.gov/
+- NASA EMU Hardware Data Book (ESOC-13 Rev V); Ogilvie et al., Mars Portable Life Support System Status and Plan (ICES-2026-126); Ogilvie & Swartout, Mars Spacesuit Mass Requirements (ICES-2026)
+- NASA 3D Resources: Z2 Spacesuit model (github.com/nasa/NASA-3D-Resources)
 - IAU/USGS Gazetteer of Planetary Nomenclature
 - SWIM project: subsurface ice consistency maps (60°N to 60°S)
 - Mars Odyssey Neutron Spectrometer, Averaged Neutron Data v2 (NASA PDS Geosciences Node, ODY-M-GRS-5-AND): epithermal neutron counts averaged over local-summer seasons of Mars Years 26–33, used for ice beyond 60°. Fewer epithermal neutrons mean more hydrogen; the app turns this into a relative index and scales it to SWIM where the two overlap (correlation r = 0.78). Coarse: 5° grid, about 300 km.

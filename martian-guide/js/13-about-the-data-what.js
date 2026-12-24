@@ -11,6 +11,8 @@ const REAL=[
  ["Weather and radiation","Curiosity's REMS reports (newest public report: 25 Aug 2026); RAD surface dose rate of 0.67 mSv per day","NASA/CAB, Hassler et al. 2014"],
  ["Names","1,926 official feature names","IAU/USGS Gazetteer"]];
 const MODEL=[
+ ["Spacesuits","Three choices in the Marswalk planner. NASA EMU: real figures from NASA's EMU Hardware Data Book (552 g usable oxygen, about 4.5 kg water, 26.6 A-h battery at 16.8 V, LiOH CO₂ canister for 671 g, 7 h); it fails on Mars because its sublimator needs vacuum (NASA ICES-2026-126). Mars suit concept: NASA's 2026 targets (104 kg, 8 h, evaporator cooling, LiOH scrubber) with EMU-sized tanks, since no Mars tank sizes are published. CO₂ made is taken as 1.2 g per g of oxygen breathed (respiratory quotient 0.87)."],
+ ["EVA buddy (3D)","NASA's Z2 planetary spacesuit prototype, from NASA 3D Resources (free, no copyright), reduced from 16.9 MB to 430 KB for the web."],
  ["Sunlight on the globe","Day and night are drawn for the current moment: the point where the Sun is overhead comes from the Mars clock (latitude = solar declination, longitude where it is local noon). Switch it off with the sun button in the map controls."],
  ["Phobos and Deimos","Real orbit radii (9,376 km and 23,463 km) and periods (7 h 39 min and 30 h 18 min), in Mars's equatorial plane, lit by the real Sun, dark in Mars's shadow. Where each moon is along its orbit is a fixed guess, not an ephemeris, and both are drawn larger than life so they show."],
  ["Solar power","Per sol at the selected place, from the date's Sun–Mars distance, the sun's path and a dust slider. Dust dimming is a first-order model (direct beam plus approximate scattered light), not the Appelbaum & Flood (1990) tables used for missions."],
@@ -58,6 +60,8 @@ document.querySelectorAll("#about-src .src li").forEach(li=>{if(/worldview/i.tes
   ["Mars closest to Earth, 12 Jan 2025",`${(L2.au*149.5978707).toFixed(0)} million km, delay ${L2.min.toFixed(1)} min`,"About 96 million km"],
   ["Mars opposition, 19 Feb 2027",`Sun–Earth–Mars angle ${L3.elong.toFixed(0)}°`,"Opposition: angle near 180°"],
   ["Sun's declination at Ls "+m.Ls.toFixed(0)+"°",`${m.dec.toFixed(1)}°`,`${decExp.toFixed(1)}° from the axial tilt (25.19°) alone; Mars24 adds a small correction`],
+  ["Oxygen model vs the real EMU tank",(()=>{const M=window._mgModel;if(!M)return "–";const g=293.07*7*3600/(M.RES.kJperL*1000)*M.RES.gPerL;return `${Math.round(g)} g for 7 h at 1,000 BTU/h (293 W)`})(),"The EMU's tanks hold 552 g usable (1.217 lb), sized for exactly that design case (NASA EMU Hardware Data Book)"],
+  ["CO₂ model vs the real EMU scrubber",(()=>{const M=window._mgModel;if(!M)return "–";const g=293.07*7*3600/(M.RES.kJperL*1000)*M.RES.gPerL*0.87*44/32;return `${Math.round(g)} g of CO₂ for the same 7 h`})(),"The LiOH canister is sized for 671 g (1.48 lb) at 1,000 BTU/h for 7 h"],
   ["Which way Phobos rises",(()=>{const a=moonLon(0),b=moonLon(3600e3);return (((b[0]-a[0])+540)%360-180)>0?"Moves east across the ground, so it rises in the west":"Moves west"})(),"Rises in the west and sets in the east, about twice a sol"]];
  t.innerHTML="<tr><th>Event</th><td><b>App computes</b><small>Real value</small></td></tr>"+rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}<small>${r[2]}</small></td></tr>`).join("")};
  const ob=new MutationObserver(()=>{const ab=document.getElementById("about");if(ab&&!ab.hidden)fill()});

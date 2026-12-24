@@ -21,7 +21,7 @@ function build(){const api=A(),W=api.W,r=api.analyze();if(!r)return null;
  if(r.dustKm>0)hz.push(`${r.dustKm.toFixed(1)} km on high-dust surface (TES dust cover index)`);if(r.darkKm>0)hz.push(`${r.darkKm.toFixed(1)} km walked after sunset`);if(r.polar)hz.push("Route reaches beyond 88° latitude, where the terrain grid is coarse");
  const tr=Object.keys(r.terr).map(Number).sort((a,b)=>a-b).map(k=>k<1000?k+" m grid":(k/1000).toFixed(1)+" km grid").join(", ");
  return `<div class="lb-in"><button class="x" id="db-close" aria-label="Close debrief">×</button>
- <h2>Mission debrief</h2><p class="note" style="margin:0">${esc(name(0))} → ${esc(name(W.pts.length-1))}${W.ret?" and back":""} · ${W.mode==="rover"?"with a rover":"on foot"} · path: ${esc(api.routeName(rm)||rm)} · Mars Year ${r.mt.my}, Ls ${r.mt.Ls.toFixed(0)}° · start ${String(Math.floor(W.start)).padStart(2,"0")}:${String(Math.round((W.start%1)*60)).padStart(2,"0")} local solar time</p>
+ <h2>Mission debrief</h2><p class="note" style="margin:0">${esc(name(0))} → ${esc(name(W.pts.length-1))}${W.ret?" and back":""} · ${W.mode==="rover"?"with a rover":"on foot"} · suit: ${esc((window.MG_SUITS&&MG_SUITS[W.suitModel||"plan"]||{name:"model"}).name)} · path: ${esc(api.routeName(rm)||rm)} · Mars Year ${r.mt.my}, Ls ${r.mt.Ls.toFixed(0)}° · start ${String(Math.floor(W.start)).padStart(2,"0")}:${String(Math.round((W.start%1)*60)).padStart(2,"0")} local solar time</p>
  <div class="go ${ok?"":"no"}">${esc(why)}</div>
  <h3>Route <span class="lbl d">Derived</span></h3><table>
  <tr><td>Distance</td><td class="n">${r.km.toFixed(1)} km</td><td>Total climb / descent</td><td class="n">${Math.round(r.climb)} m / ${Math.round(r.desc)} m</td></tr>

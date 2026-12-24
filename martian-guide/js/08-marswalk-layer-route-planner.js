@@ -97,12 +97,29 @@ function densify(poly){const o=[poly[0]];for(let i=1;i<poly.length;i++){const a=
 const RES={gM:3.71/9.81,kJperL:20.1,gPerL:1.429,subl:2.83e6,heatFrac:.8,workW:350,stopW:250,roverKg:900,roverEff:.7,roverAuxW:200,suitML:14};
 const etaOf=ti=>ti==null?1.2:ti<.22?2.1:ti<.4?1.5:ti<.55?1.2:1.1;          // Pandolf terrain factor from relative firmness
 const crrOf=ti=>ti==null?.08:ti<.22?.18:ti<.4?.12:ti<.55?.08:.06;          // rover rolling resistance from firmness (assumption)
+// ---------- real suit models (Dec 2026)
+// EMU figures: NASA EMU Hardware Data Book (ESOC-13 Rev V, JSC-E-DAA-TN55224): 1.217 lb usable primary O2, about 10 lb feedwater,
+//   battery at least 26.6 A-h (16.8 V nominal; 26.6 x 16.8 = 447 Wh, our arithmetic) at up to 3.8 A, 7 h EVA, LiOH canister sized for 1.48 lb CO2, 4.3 psid.
+//   EMU mass 251 lb Earth weight (114 kg): Ogilvie & Swartout, "Mars Spacesuit Mass Requirements", ICES-2026.
+// Mars: sublimators need vacuum, so they cannot cool a suit in Mars air (0.2-9 Torr); the xEMU's evaporator (SWME) was tested to 10 Torr;
+//   regenerable amine CO2 removal cannot regenerate in Mars's CO2 air, so a first Mars suit may use LiOH: Ogilvie et al., "Mars Portable Life Support System Status and Plan", ICES-2026-126.
+//   Mars suit mass target 104 kg (229 lb): ICES-2026 mass paper. No published Mars-suit tank sizes exist, so the concept keeps EMU-sized O2, water, battery and scrubber.
+const LB=453.592;
+const SUITS={
+ plan:{name:"Planner default (model)",suit:8,load:104,suitW:150,cool:"evap",short:"Capacities scaled from your suit time at 350 W (the model's own sizing); cooling by water evaporation, as a Mars suit must."},
+ emu:{name:"NASA EMU (ISS spacesuit, real specs)",suit:7,load:114,suitW:64,o2:1.217*LB,h2o:10*LB,bat:26.6*16.8,co2:1.48*LB,cool:"sub",
+  short:"Real data-book figures: 552 g usable oxygen, about 4.5 kg cooling water, 447 Wh battery, 671 g CO₂ scrubber, 7 h EVA, 114 kg. It cools with a sublimator, which needs vacuum."},
+ mars:{name:"Mars suit concept (NASA 2026 targets)",suit:8,load:104,suitW:64,o2:1.217*LB,h2o:10*LB,bat:26.6*16.8,co2:1.48*LB,cool:"evap",
+  short:"NASA's 2026 Mars-suit targets: 104 kg, 8 h, water-membrane evaporator cooling and a LiOH CO₂ scrubber. Oxygen, water and battery are EMU-sized (no Mars figures are published yet)."}};
+W.suitModel=W.suitModel||"mars";
+window.MG_SUITS=SUITS;
+const LAT_SUB=2.83e6,LAT_EVAP=2.477e6; // J/kg: ice sublimation vs water evaporation at about 10 °C
 let UK=1; // uncertainty multiplier on modelled energy (1 = central estimate)
 // walking in a suit = Pandolf (weight terms at Mars gravity) + NASA-measured suit cost (14 ml O2/min per kg body, 20.1 J per ml O2)
 function metW(v,s,ti){const Wb=W.body,L=W.load,G=Math.max(0,s*100);return UK*(1.5*Wb)+UK*RES.gM*(2*(Wb+L)*(L/Wb)**2+etaOf(ti)*(Wb+L)*(1.5*v*v+.35*v*G))+UK*RES.suitML*Wb*RES.kJperL/60}
 window._mgModel={met:(Wb,L,v,gR,eta,suit)=>1.5*Wb+gR*(2*(Wb+L)*(L/Wb)**2+(eta||1)*(Wb+L)*1.5*v*v)+(suit?RES.suitML*Wb*RES.kJperL/60:0),RES,pace:()=>W.pace,tobler:s=>6*Math.exp(-3.5*Math.abs(s+.05))};
-const o2g=(M,h)=>M*h*3600/(RES.kJperL*1000)*RES.gPerL, h2og=(M,h)=>RES.heatFrac*M*h*3600/RES.subl*1000;
-function caps(){const h=W.suit;return{o2:o2g(RES.workW,h),h2o:h2og(RES.workW,h),bat:W.suitW*h,rov:W.rovKWh*1000}}
+const o2g=(M,h)=>M*h*3600/(RES.kJperL*1000)*RES.gPerL, h2og=(M,h)=>RES.heatFrac*M*h*3600/(SUITS[W.suitModel].cool==='evap'?LAT_EVAP:LAT_SUB)*1000;
+function caps(){const h=W.suit,S=SUITS[W.suitModel];if(S.o2)return{o2:S.o2,h2o:S.h2o,bat:S.bat,rov:W.rovKWh*1000,co2:S.co2};return{o2:o2g(RES.workW,h),h2o:h2og(RES.workW,h),bat:W.suitW*h,rov:W.rovKWh*1000}}
 // one step of the route: returns resources used {o2 g, h2o g, bat Wh, rov Wh, M W}
 function stepRes(dkKm,dtH,s,ti,riding){if(riding){const v=dkKm*1000/(dtH*3600),P=RES.roverKg*3.71*(crrOf(ti)+Math.max(0,Math.sin(Math.atan(s))))*v/RES.roverEff*UK+RES.roverAuxW,M=RES.stopW;
   return{o2:o2g(M,dtH),h2o:h2og(M,dtH),bat:W.suitW*dtH,rov:P*dtH,M}}
@@ -137,7 +154,10 @@ function analyze(safe,rm){if(safe===undefined)safe=W.safe;const P=W.pts;if(windo
  const dl=dayLen(lat0,mt.dec);
  const terr={};let polar=false;for(const s of S){const r=terrRes(s.lat,s.lon);terr[r]=(terr[r]||0)+1;if(Math.abs(s.lat)>88)polar=true}const endR=W.ret?{o2:0,h2o:0,bat:0,rov:0}:backR[S.length-1],used={o2:U.o2+endR.o2,h2o:U.h2o+endR.h2o,bat:U.bat+endR.bat,rov:U.rov+endR.rov};
  const short=RK.filter(q=>used[q]>C[q]*(1-rf)+1e-9),left=Object.fromEntries(RK.map(q=>[q,1-used[q]/C[q]]));
- return{terr,polar,used,caps:C,short,left,pnrBy,backR,S,legs,km,total,need,lim,pnr,back,climb,desc,steepKm,maxSl,softKm,dustKm,darkKm,mt,sunrise:12-dl/2,sunset:12+dl/2,dl,endH:sunH(need),sunH}}
+ // CO2 made by breathing: about 1.2 g per g of O2 (respiratory quotient 0.87 x 44/32), against the LiOH scrubber's capacity
+ if(C.co2){used.co2=used.o2*0.87*44/32;left.co2=1-used.co2/C.co2;if(used.co2>C.co2*(1-rf)+1e-9)short.push("co2")}
+ const coolFail=SUITS[W.suitModel].cool==="sub"&&W.suitModel!=="plan";if(coolFail)short.unshift("cool");
+ return{coolFail,terr,polar,used,caps:C,short,left,pnrBy,backR,S,legs,km,total,need,lim,pnr,back,climb,desc,steepKm,maxSl,softKm,dustKm,darkKm,mt,sunrise:12-dl/2,sunset:12+dl/2,dl,endH:sunH(need),sunH}}
 function planMs(){return W.date?W.date.getTime():Date.now()}
 
 // ---------- science stop briefs from the data under each point
@@ -191,7 +211,7 @@ const fmtG=g=>g>=1000?(g/1000).toFixed(g<1e4?2:1)+" kg":n0(g)+" g",fmtWh=w=>w>=1
 //  walking speed: normal, mean 1, sd 10% (clipped 0.75 to 1.25), which stretches suit time and battery use;
 //  a stop for trouble (equipment, footing): 5% chance per hour on the move, 20 to 40 minutes at rest.
 // All three are assumptions we chose and label as such; none is measured suit data.
-function mcOdds(R,G,n){n=n||1000;if(!R||!G)return null;let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function mcOdds(R,G,n){n=n||1000;if(!R||!G)return null;if(R.coolFail)return{n,ok:0,p:0,lim:{cool:n},o5:0,o50:0,o95:0};let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const tri=(a,c,b)=>{const u=rnd(),f=(c-a)/(b-a);return u<f?a+Math.sqrt(u*(b-a)*(c-a)):b-Math.sqrt((1-u)*(b-a)*(b-c))};
  const gau=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
  const rf=W.res/W.suit,C=R.caps,keys=Object.keys(R.left);const lerp=(q,k)=>k<=1?G.lo.used[q]+(R.used[q]-G.lo.used[q])*(k-.8)/.2:R.used[q]+(G.hi.used[q]-R.used[q])*(k-1)/.3;
@@ -205,7 +225,7 @@ function mcOdds(R,G,n){n=n||1000;if(!R||!G)return null;let seed=12345;const rnd=
  return{n,ok,p:ok/n,lim,o5:pc(.05),o50:pc(.5),o95:pc(.95)}}
 window.mcOdds=mcOdds;
 function rangeR(){const k0=UK;let lo=null,hi=null;try{UK=.8;lo=analyze();UK=1.3;hi=analyze()}finally{UK=k0}return lo&&hi?{lo,hi}:null}
-function resRows(){const u=R.used,c=R.caps,rf=W.res/W.suit,G=rangeR(),q=k=>G?[G.lo.used[k],G.hi.used[k]]:null,rows=[["Oxygen",u.o2,c.o2,fmtG,q("o2")],["Cooling water",u.h2o,c.h2o,fmtG,q("h2o")],["Suit battery",u.bat,c.bat,fmtWh,null]];if(W.mode==="rover")rows.push(["Rover battery",u.rov,c.rov,fmtWh,q("rov")]);
+function resRows(){const u=R.used,c=R.caps,rf=W.res/W.suit,G=rangeR(),q=k=>G?[G.lo.used[k],G.hi.used[k]]:null,rows=[["Oxygen",u.o2,c.o2,fmtG,q("o2")],["Cooling water",u.h2o,c.h2o,fmtG,q("h2o")],["Suit battery",u.bat,c.bat,fmtWh,null]];if(c.co2)rows.push(["CO₂ scrubber (LiOH)",u.co2,c.co2,fmtG,G&&G.lo.used.co2!=null?[G.lo.used.co2,G.hi.used.co2]:null]);if(W.mode==="rover")rows.push(["Rover battery",u.rov,c.rov,fmtWh,q("rov")]);
  return rows.map(([n,a,b,f,rg])=>({n,a,b,f,rg,frac:a/b,over:a>b*(1-rf),hiOver:!!rg&&rg[1]>b*(1-rf)}))}
 const RNAME={safe:"Safest terrain",fast:"Fastest",eco:"Resource-saving",straight:"Straight line"};let cmpT=0;
 function schedCmp(){clearTimeout(cmpT);cmpT=setTimeout(renderCmp,250)}
@@ -238,12 +258,12 @@ function renderWalk(){setTimeout(()=>window._tourRefresh&&window._tourRefresh(),
  renderRes();schedCmp();
  const pk=R.pnr!=null?R.S[R.pnr]:null;
  const cmpTxt=D0?(D0.steepKm>.05||D0.maxSl>R.maxSl+1?`<br><span style="color:var(--dust)">${RNAME[W.rmode]} path vs a straight line: steepest ${R.maxSl.toFixed(0)}° instead of ${D0.maxSl.toFixed(0)}°, ${R.km>D0.km?"+"+fmtKm(R.km-D0.km)+" walking":"same distance"}, ${fmtH(Math.abs(R.need-D0.need))} ${R.need>D0.need?"longer":"shorter"}.</span>`:`<br><span style="color:var(--dust)">The straight line is already the safest way here.</span>`):"";
- const RN={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time"},tooLong=R.need>R.lim,resTxt=R.short.length?` Estimated ${(a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0])(R.short.map(q=>RN[q]))} would dip into the reserve before you get back.`:"";
+ const RN={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time",co2:"CO₂ scrubber",cool:"suit cooling (the EMU's sublimator needs vacuum and cannot work in Mars air)"},tooLong=R.need>R.lim,coolTxt=R.coolFail?` <b>This suit cannot cool you on Mars:</b> the EMU dumps heat by sublimating water ice into vacuum, and Mars air (about 4.6 Torr on average) is too thick for that (NASA ICES-2026-126). Pick the Mars suit concept, which uses an evaporator.`:"",resTxt=R.short.filter(q=>q!=="cool").length?` Estimated ${(a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0])(R.short.filter(q=>q!=="cool").map(q=>RN[q]))} would dip into the reserve before you get back.`:"";
  const G=rangeR(),pkm=r=>r&&r.pnr!=null?fmtKm(r.S[r.pnr].km):null,hiK=G&&pkm(G.hi),loK=G&&pkm(G.lo),loOver=G&&(G.lo.need>G.lo.lim||G.lo.short.length>0),hiOver=G&&(G.hi.need>G.hi.lim||G.hi.short.length>0);
   const rngTxt=over?(G&&hiK?` <span class="vrange">With the model's uncertainty (effort 20% lower to 30% higher, see Methods), turn back between <b>${hiK}</b> and <b>${loOver&&loK?loK:"the end of the walk"}</b>.</span>`:""):(G&&hiOver?` <span class="vrange">But if walking takes 30% more effort than modelled (the top of the uncertainty range), you'd have to turn back${hiK?` by <b>${hiK}</b>`:""}.</span>`:"");
-  $("w-verdict").innerHTML=(over?`<p class="verdict bad"><b>${tooLong?"Too long for one EVA.":"Not enough supplies to get back safely."}</b> ${tooLong?`You'd need ${fmtH(R.need)}, but the suit allows ${fmtH(R.lim)} before the reserve.`:""}${resTxt} ${pk?`Turn back by <b>${fmtKm(pk.km)}</b> (about ${hm(R.sunH(pk.t))} Mars time, limited by ${RN[R.pnrBy]}), marked ↩ on the globe.`:""} ${W.mode==="foot"?"Try a rover, a closer stop, or a shorter route.":"Try a closer stop, or split it into two EVAs."}${rngTxt}</p>`
+  $("w-verdict").innerHTML=(over?`<p class="verdict bad"><b>${R.coolFail?"Wrong suit for Mars.":tooLong?"Too long for one EVA.":"Not enough supplies to get back safely."}</b>${coolTxt} ${tooLong?`You'd need ${fmtH(R.need)}, but the suit allows ${fmtH(R.lim)} before the reserve.`:""}${resTxt} ${pk?`Turn back by <b>${fmtKm(pk.km)}</b> (about ${hm(R.sunH(pk.t))} Mars time, limited by ${RN[R.pnrBy]}), marked ↩ on the globe.`:""} ${W.mode==="foot"?"Try a rover, a closer stop, or a shorter route.":"Try a closer stop, or split it into two EVAs."}${rngTxt}</p>`
   :`<p class="verdict"><b>Doable in one EVA.</b> Back by ${hm(R.endH)} Mars time with ${fmtH(R.lim-R.need)} spare before the ${fmtH(W.res)} reserve. Return to base looks feasible: estimated ${Object.entries(R.left).map(([q,v])=>`${Math.round(v*100)}% ${RN[q]}`).join(", ")} left (simulated).${rngTxt}</p>`).replace(/<\/p>$/,cmpTxt+"</p>");
- {const M=mcOdds(R,G);if(M){const pct=M.ok===M.n?100:M.ok===0?0:Math.min(99,Math.max(1,Math.round(M.p*100))),col=pct>=90?"var(--nom)":pct>=60?"var(--warnc)":"var(--bad)",RN2={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time"};
+ {const M=mcOdds(R,G);if(M){const pct=M.ok===M.n?100:M.ok===0?0:Math.min(99,Math.max(1,Math.round(M.p*100))),col=pct>=90?"var(--nom)":pct>=60?"var(--warnc)":"var(--bad)",RN2={o2:"oxygen",h2o:"cooling water",bat:"suit battery",rov:"rover battery",time:"suit time",co2:"CO₂ scrubber",cool:"suit cooling (the EMU's sublimator needs vacuum and cannot work in Mars air)"};
   const why=Object.entries(M.lim).filter(([,c])=>c>0).sort((a,b)=>b[1]-a[1]).map(([q,c])=>`${RN2[q]} (${c/M.n<.01?"under 1":Math.round(c/M.n*100)}% of runs)`).join(", ");const ol=x=>x<=0?"none":Math.round(x*100)+"%";
   $("w-verdict").insertAdjacentHTML("beforeend",`<div class="mc"><div class="mc-h"><b>Odds of getting home</b><span class="simtag">Simulated</span></div>
    <div class="mc-row"><b class="mc-p" style="color:${col}">${pct}%</b><span>${M.ok===0?`None of ${M.n.toLocaleString()} simulated walks get back with the ${fmtH(W.res)} reserve untouched. First to run short: ${why}.`:`of ${M.n.toLocaleString()} simulated walks get back with the ${fmtH(W.res)} reserve untouched${why?`. The rest ran short of ${why}`:""}.`}</span></div>
@@ -304,6 +324,8 @@ $("btn-walk").onclick=()=>{const on=$("walk").hidden;openPanel("walk",on);if(on&
 const AS=[["a-start","start",v=>hm(v)],["a-suit","suit",v=>v+" h"],["a-res","res",v=>fmtH(v)],["a-pace","pace",v=>"×"+v.toFixed(2)],["a-rover","rover",v=>v+" km/h"],["a-slope","slope",v=>v+"°"],["a-body","body",v=>v+" kg"],["a-load","load",v=>v+" kg"],["a-suitW","suitW",v=>v+" W"],["a-rovKWh","rovKWh",v=>v.toFixed(1)+" kWh"]];
 function syncAssume(){AS.forEach(([id,k,fm])=>{$(id).value=W[k];$(id+"-o").textContent=fm(W[k])});const d=W.date||new Date();$("a-date").value=d.toISOString().slice(0,10)}
 AS.forEach(([id,k,fm])=>$(id).addEventListener("input",e=>{W[k]=+e.target.value;$(id+"-o").textContent=fm(W[k]);renderWalk()}));
+{const sel=$("w-suit"),note=$("w-suitnote");if(sel){const show=()=>{const S=SUITS[W.suitModel];sel.value=W.suitModel;note.textContent=S.short};
+ sel.onchange=()=>{W.suitModel=sel.value;const S=SUITS[W.suitModel];if(S.suit){W.suit=S.suit;W.load=S.load;W.suitW=S.suitW}syncAssume();show();renderWalk()};show()}}
 $("a-date").addEventListener("change",e=>{const v=e.target.value;W.date=v?new Date(v+"T12:00:00Z"):null;renderWalk();renderCond()});
 syncAssume();
 // copy a plain-text EVA briefing (downloads are blocked inside the artifact frame)
@@ -1072,6 +1094,19 @@ function povDevils(dt,a,gy,hr,el,st){const on=RM_DEV.matches?0:!st||st<.05?(hr>1
  DEV.forEach((d,k)=>{d.vis=(d.vis||0)+(on-(d.vis||0))*Math.min(1,dt*.4);d.pt.material.opacity=.09*d.vis;if(d.vis<.01)return;d.t+=dt;
   d.ang+=dt*.004*(k%2?1:-1);const cx=a.x+Math.sin(d.ang)*d.dist,cz=a.z-Math.cos(d.ang)*d.dist,cy=groundY(cx,cz),p=d.pt.geometry.attributes.position;
   for(let i=0;i<p.count;i++){const f=(d.ph[i]+d.t*.05)%1,r=d.w*(.45+f*f*2.2)*(.8+.4*Math.sin(i*1.7)),th=d.ph[i]*60+d.t*(2.6-f);p.setXYZ(i,cx+Math.cos(th)*r,cy+f*d.h,cz+Math.sin(th)*r)}p.needsUpdate=true})}
+
+// ---- EVA buddy (Dec 2026): NASA never sends one person out alone, so a second astronaut walks a few metres ahead.
+// The 3D suit is NASA's Z2 planetary spacesuit prototype from NASA 3D Resources (free, no copyright; github.com/nasa/NASA-3D-Resources),
+// compressed for the web (textures 1024 px). It loads only the first time the helmet view opens.
+const BUD={state:0,obj:null};
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
+function povBuddy(a,dt){if(BUD.state===0){BUD.state=1;(window.THREE.GLTFLoader?Promise.resolve():loadScript("vendor/GLTFLoader.js")).then(()=>window.MeshoptDecoder?0:loadScript("vendor/meshopt_decoder.js"))
+  .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
+   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
+ const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on)return;
+ const yaw=(POV.yaw||0)*D2R,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),ahead=7,side=2.4;
+ const x=a.x+fx*ahead+rx*side,z=a.z+fz*ahead+rz*side,y=groundY(x,z),bob=Math.abs(Math.sin((POV.bob||0)+1.3))*.035*(POV.bobA||0);
+ o.position.set(x,y+bob,z);o.rotation.set(0,Math.PI-yaw+Math.sin((POV.bob||0)*.5)*.04*(POV.bobA||0),Math.sin((POV.bob||0)+1.3)*.015*(POV.bobA||0))}
 // ---- helmet sound (off until the user turns it on): breathing, suit fan, thin muffled wind, radio static when the link drops.
 // Mars air is about 1% as thick as Earth's, so outside sound is faint and loses its highs (as Perseverance's microphones recorded).
 const SND={ctx:null,on:false,g:{}};
@@ -1089,7 +1124,7 @@ function sndStop(){if(SND.ctx&&SND.g.master)SND.g.master.gain.setTargetAtTime(0,
 function povSound(st,day){if(!SND.on||!SND.ctx)return;const C=SND.ctx,t=C.currentTime,G=SND.g;
  const br=.5+.5*Math.sin(t*2*Math.PI*.27),fast=POV.scn==="leak"?1.7:1;G.bg.gain.setTargetAtTime(.10*Math.pow(Math.max(0,Math.sin(t*2*Math.PI*.27*fast)),2),t,.05);
  G.wg.gain.setTargetAtTime(.035+.22*st,t,.4);const lost=POV.el&&POV.el.querySelector(".pv-com.lost");G.rg.gain.setTargetAtTime(lost?.05+.04*Math.random():0,t,.05)}
-setInterval(()=>{if(SND.on&&!POV.on)sndStop()},600);
+setInterval(()=>{if(SND.on&&!HUD.on)sndStop()},600);
 // ---- dust (everyday haze, thicker in a storm)
 (function(){const n=2600,geo=new THREE.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*160;p[i*3+1]=Math.random()*40;p[i*3+2]=(Math.random()-.5)*160}
  geo.setAttribute("position",new THREE.BufferAttribute(p,3));POV.dust=new THREE.Points(geo,new THREE.PointsMaterial({color:0xc89a6a,size:.16,transparent:true,opacity:0,depthWrite:false}));POV.dust.frustumCulled=false;POV.scene.add(POV.dust)})();
@@ -1151,7 +1186,7 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
   <span class="pv-clk" data-p="clk"></span>
   <select class="pv-scn" aria-label="Practice situation"><option value="">Nominal</option><option value="storm">Dust storm</option><option value="solar">Solar event</option><option value="leak">Suit leak</option></select>
   <button type="button" class="pv-snd" aria-pressed="false">Sound</button><button type="button" class="pv-map">Map</button><button type="button" class="pv-x" aria-label="Leave helmet view">Exit</button></div>
- <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
+ <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>EVA buddy: NASA's Z2 planetary spacesuit prototype (a real NASA 3D model), walking a few metres ahead, since EVAs are done in pairs. Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
   <p>Readouts: simulated from the planner's model (oxygen, water, battery, suit time). Suit pressure: NASA EMU operating pressure, 29.6 kPa (4.3 psi). CO₂ and heart rate: illustrative only (SIM).</p>
   <p>Decorative, not data: small rocks, fine ground texture, the habitat, the gloves, storm dust.</p></div>
  <div class="pv-hint" aria-hidden="true">Drag to look around</div>`;
@@ -1198,7 +1233,7 @@ function povFrame(now){const host=renderer.domElement,Wd=host.clientWidth,Ht=hos
  gFar.uniforms.det.value=0;sunL.position.copy(S.v).multiplyScalar(100);sunL.intensity=1.2*day*(1-.75*st);ambL.intensity=.25+.5*day;
  POV.scene.fog.color.copy(GU.fogC.value);POV.scene.fog.density=GU.fogD.value;
  if(POV.win)POV.win.emissiveIntensity=day<.5?1.2:0;
- povMoons(P.lat,P.lon,povMs(P.lon,hr));povDevils(dt,a,gy,hr,S.el,st);povSound(st,day);
+ povMoons(P.lat,P.lon,povMs(P.lon,hr));povDevils(dt,a,gy,hr,S.el,st);povBuddy(a,dt);povSound(st,day);
  const D=POV.dust;D.material.opacity=Math.max(.10*day,st*.75);{const wv=.25+st;const p=D.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)+dt*(18+6*Math.sin(i))*wv,y=p.getY(i)-dt*.5*wv,z=p.getZ(i)+dt*4*wv;if(x>80)x-=160;if(y<0)y+=40;if(z>80)z-=160;p.setXYZ(i,x,y,z)}p.needsUpdate=true;D.position.set(a.x,gy-2,a.z)}
  // draw: world, then gloves on top
  renderer.setScissorTest(false);renderer.setViewport(0,0,Wd,Ht);renderer.setClearColor(0x000000,1);

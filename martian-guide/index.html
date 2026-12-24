@@ -142,6 +142,8 @@
     <button data-preset="jezero" aria-pressed="false"><b>Jezero crater</b><span>On foot to Belva crater's rim</span></button>
     <button data-preset="gale" aria-pressed="false"><b>Gale crater</b><span>Rover run to Gediz Vallis</span></button>
   </div>
+  <label class="check suitpick" for="w-suit"><span>Suit</span><select id="w-suit"><option value="plan">Planner default (model)</option><option value="mars">Mars suit concept (NASA 2026 targets)</option><option value="emu">NASA EMU (ISS spacesuit, real specs)</option></select></label>
+  <p class="note" id="w-suitnote"></p>
   <div class="seg two" id="w-mode"><button data-mode="foot" aria-pressed="true">On foot</button><button data-mode="rover" aria-pressed="false">With a rover</button></div>
   <div class="row" style="align-items:center;gap:14px"><label class="check" for="w-ret"><input id="w-ret" type="checkbox" checked> Return to start</label><label class="check" for="w-route" title="How the planner picks the path between your points">Path <select id="w-route"><option value="safe" selected>Safest terrain</option><option value="fast">Fastest</option><option value="eco">Resource-saving</option><option value="straight">Straight line</option></select></label><button id="w-arm" aria-pressed="false" style="flex:none;margin-left:auto">★ Next click is a stop</button></div>
   <div id="w-sum" class="wsum"></div>
