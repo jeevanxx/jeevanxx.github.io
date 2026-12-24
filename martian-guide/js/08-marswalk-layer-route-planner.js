@@ -1102,11 +1102,27 @@ const BUD={state:0,obj:null};
 function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
 function povBuddy(a,dt){if(BUD.state===0){BUD.state=1;(window.THREE.GLTFLoader?Promise.resolve():loadScript("vendor/GLTFLoader.js")).then(()=>window.MeshoptDecoder?0:loadScript("vendor/meshopt_decoder.js"))
   .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
-   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
+   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2;try{povRealArms(o)}catch(e){}},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
  const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on)return;
  const yaw=(POV.yaw||0)*D2R,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),ahead=7,side=2.4;
  const x=a.x+fx*ahead+rx*side,z=a.z+fz*ahead+rz*side,y=groundY(x,z),bob=Math.abs(Math.sin((POV.bob||0)+1.3))*.035*(POV.bobA||0);
  o.position.set(x,y+bob,z);o.rotation.set(0,Math.PI-yaw+Math.sin((POV.bob||0)*.5)*.04*(POV.bobA||0),Math.sin((POV.bob||0)+1.3)*.015*(POV.bobA||0))}
+
+// ---- your own arms: the forearms and gloves cut from the same NASA Z2 model (no rig, so each arm is cut at the elbow and raised into view).
+// Model frame: front is +z, y up; the wearer's right arm is at -x. Wrists sit near (+/-0.28, 1.13, 0.50) m.
+POV.ra={th:1.15,k:.72};
+function povRealArms(src){let mesh=null;src.updateMatrixWorld(true);src.traverse(m=>{if(m.isMesh&&!mesh)mesh=m});if(!mesh)return;
+ const g=mesh.geometry,pos=g.attributes.position,idx=g.index,M=mesh.matrixWorld,arr=pos.array||(pos.data&&pos.data.array),sc=pos.normalized?(arr instanceof Int16Array?1/32767:arr instanceof Int8Array?1/127:arr instanceof Uint16Array?1/65535:1/255):1,v=new THREE.Vector3();
+ const W=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){v.set(pos.getX(i)*sc,pos.getY(i)*sc,pos.getZ(i)*sc).applyMatrix4(M);W[i*3]=v.x;W[i*3+1]=v.y;W[i*3+2]=v.z}
+ [[POV.hR,-1],[POV.hL,1]].forEach(([hand,sx])=>{const keep=[],I=idx?idx.array:null,n=I?I.length:pos.count;
+  for(let t=0;t<n;t+=3){const a=I?I[t]:t,b=I?I[t+1]:t+1,c=I?I[t+2]:t+2,x=(W[a*3]+W[b*3]+W[c*3])/3,y=(W[a*3+1]+W[b*3+1]+W[c*3+1])/3,z=(W[a*3+2]+W[b*3+2]+W[c*3+2])/3;
+   if(x*sx>.15&&z>.36&&y>.95&&y<1.36)keep.push(a,b,c)}
+  if(keep.length<300)return;
+  const sub=new THREE.BufferGeometry();for(const k in g.attributes)sub.setAttribute(k,g.attributes[k]);sub.setIndex(keep);
+  const mat=mesh.material.clone();mat.side=THREE.DoubleSide;const m=new THREE.Mesh(sub,mat);m.matrixAutoUpdate=false;m.matrix.copy(M);m.frustumCulled=false;
+  const P=new THREE.Group();P.position.set(-.28*sx,-1.13,-.50);P.add(m);
+  const R=new THREE.Group();R.rotation.set(POV.ra.th,Math.PI,0);R.add(P);R.scale.setScalar(POV.ra.k/hand.scale.x);R.userData.real=1;
+  hand.children.forEach(c=>c.visible=false);hand.add(R);hand.userData.real=R});Object.assign(POV.gp,{x:.25,y:.25,z:.6})}
 // ---- helmet sound (off until the user turns it on): breathing, suit fan, thin muffled wind, radio static when the link drops.
 // Mars air is about 1% as thick as Earth's, so outside sound is faint and loses its highs (as Perseverance's microphones recorded).
 const SND={ctx:null,on:false,g:{}};
@@ -1186,7 +1202,7 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
   <span class="pv-clk" data-p="clk"></span>
   <select class="pv-scn" aria-label="Practice situation"><option value="">Nominal</option><option value="storm">Dust storm</option><option value="solar">Solar event</option><option value="leak">Suit leak</option></select>
   <button type="button" class="pv-snd" aria-pressed="false">Sound</button><button type="button" class="pv-map">Map</button><button type="button" class="pv-x" aria-label="Leave helmet view">Exit</button></div>
- <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>EVA buddy: NASA's Z2 planetary spacesuit prototype (a real NASA 3D model), walking a few metres ahead, since EVAs are done in pairs. Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
+ <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>Your arms and gloves, and your EVA buddy walking a few metres ahead (EVAs are done in pairs): NASA's Z2 planetary spacesuit prototype, a real NASA 3D model. The arms are cut from it at the elbow and raised into view, since the model has no joints. Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
   <p>Readouts: simulated from the planner's model (oxygen, water, battery, suit time). Suit pressure: NASA EMU operating pressure, 29.6 kPa (4.3 psi). CO₂ and heart rate: illustrative only (SIM).</p>
   <p>Decorative, not data: small rocks, fine ground texture, the habitat, the gloves, storm dust.</p></div>
  <div class="pv-hint" aria-hidden="true">Drag to look around</div>`;
