@@ -1104,12 +1104,22 @@ function loadScript(src){return new Promise((ok,no)=>{const e=document.createEle
 function povBuddy(a,dt){if(BUD.state===0){BUD.state=1;(window.THREE.GLTFLoader?Promise.resolve():loadScript("vendor/GLTFLoader.js")).then(()=>window.MeshoptDecoder?0:loadScript("vendor/meshopt_decoder.js"))
   .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
    o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2;try{povRealArms(o)}catch(e){}try{BUD.B=buddyRig(o)}catch(e){BUD.B=null}},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
- const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on)return;
- const yaw=(POV.yaw||0)*D2R,fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),ahead=7,side=2.4;
- const x=a.x+fx*ahead+rx*side,z=a.z+fz*ahead+rz*side,y=groundY(x,z);
+ const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on){BUD.yaw=null;BUD.last=null;return}
+ const bp=buddyPose(7,1.8,a);if(!bp)return;const x=bp.x,z=bp.z,y=groundY(x,z);
  const moved=BUD.last?Math.hypot(x-BUD.last.x,z-BUD.last.z):0;BUD.last={x,z};
- if(BUD.B){o.position.set(x,y,z);o.rotation.set(0,Math.PI-yaw,0);buddyWalk(BUD.B,moved<50?moved:0,dt)}
- else{const bob=Math.abs(Math.sin((POV.bob||0)+1.3))*.035*(POV.bobA||0);o.position.set(x,y+bob,z);o.rotation.set(0,Math.PI-yaw,0)}}
+ // face the way the path goes, turning smoothly like a person
+ BUD.yaw=BUD.yaw==null?bp.yaw:(BUD.yaw+angDiff(BUD.yaw,bp.yaw)*Math.min(1,dt*3)+360)%360;const yr=BUD.yaw*D2R;
+ o.position.set(x,y,z);o.rotation.set(0,Math.PI-yr,0);
+ if(BUD.B)buddyWalk(BUD.B,moved<50?moved:0,dt)}
+// where the buddy is: a fixed distance further along the real route than you (so he walks the path, turns where it turns,
+// stops when you stop at a point, and waits at the finish), a little to one side of the path.
+function buddyPose(aheadM,sideM,me){const S=R&&R.S;if(!S||S.length<2)return null;const T=BUB.tMin/60;let k=0;while(k<S.length-2&&S[k+1].t<=T)k++;
+ const s0=S[k],s1=S[k+1],f=s1.t>s0.t?Math.min(1,Math.max(0,(T-s0.t)/(s1.t-s0.t))):0,myKm=s0.km+(s1.km-s0.km)*f,end=S[S.length-1].km;
+ const at=km=>{km=Math.min(end,Math.max(0,km));let i=0;while(i<S.length-2&&S[i+1].km<km)i++;const A=S[i],B=S[i+1],g=B.km>A.km?(km-A.km)/(B.km-A.km):0;const p=slerpLL(A,B,g);return pxz(p.lat,p.lon)};
+ const bk=Math.min(end,myKm+aheadM/1000),p=at(bk),q=at(bk+.003),q0=at(bk-.003);let dx=q.x-q0.x,dz=q.z-q0.z;const L=Math.hypot(dx,dz);
+ if(L<.5){dx=p.x-me.x;dz=p.z-me.z}const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+ // right of the walking direction (dx,dz) is (-dz,dx)
+ return{x:p.x-dz*sideM,z:p.z+dx*sideM,yaw:(Math.atan2(dx,-dz)/D2R+360)%360}}
 
 // ---- your own arms: the forearms and gloves cut from the same NASA Z2 model (no rig, so each arm is cut at the elbow and raised into view).
 // Model frame: front is +z, y up; the wearer's right arm is at -x. Wrists sit near (+/-0.28, 1.13, 0.50) m.
