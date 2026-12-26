@@ -1102,11 +1102,12 @@ function povDevils(dt,a,gy,hr,el,st){const on=RM_DEV.matches?0:!st||st<.05?(hr>1
 const BUD={state:0,obj:null};
 function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
 function povBuddy(a,dt){if(BUD.state===0){BUD.state=1;(window.THREE.GLTFLoader?Promise.resolve():loadScript("vendor/GLTFLoader.js")).then(()=>window.MeshoptDecoder?0:loadScript("vendor/meshopt_decoder.js"))
-  .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
+  .then(()=>MeshoptDecoder.ready).then(()=>{const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);fetch("models/walk-cmu.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hipL&&j.hipL.length===100)BUD.MC=j}).catch(()=>{});
+   L.load("models/z2-spacesuit.glb",g=>{const o=g.scene;
    o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;if(m.material){m.material._lin=1;m.material.envMapIntensity=0}}});BUD.obj=o;POV.scene.add(o);BUD.state=2;try{povRealArms(o)}catch(e){}try{BUD.B=buddyRig(o)}catch(e){BUD.B=null}},undefined,()=>{BUD.state=3})}).catch(()=>{BUD.state=3})}
- const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on){BUD.yaw=null;BUD.last=null;if(BSH)BSH.visible=false;return}
- const bp=buddyPose(7,1.8,a);if(!bp)return;const x=bp.x,z=bp.z,y=groundY(x,z);
- const moved=BUD.last?Math.hypot(x-BUD.last.x,z-BUD.last.z):0;BUD.last={x,z};
+ const o=BUD.obj;if(!o)return;o.visible=!!HUD.on;if(!HUD.on){BUD.yaw=null;BUD.last=null;BUD.dodge=0;if(BSH)BSH.visible=false;return}
+ const bp=buddyPose(7,1.8,a);if(!bp)return;const dg=buddyDodge(bp.x,bp.z,bp.fx,bp.fz,dt),x=bp.x-bp.fz*dg,z=bp.z+bp.fx*dg,y=groundY(x,z);
+ const moved=BUD.last?Math.hypot(x-BUD.last.x,z-BUD.last.z):0;BUD.last={x,z};BUD.lastMoved=moved<50?moved:0;
  buddyShadow(x,y,z);
  if(BUD.B)buddyAnimate(BUD.B,o,bp,x,y,z,moved<50?moved:0,dt);
  else{BUD.yaw=BUD.yaw==null?bp.yaw:(BUD.yaw+angDiff(BUD.yaw,bp.yaw)*Math.min(1,dt*3)+360)%360;o.position.set(x,y,z);o.rotation.set(0,Math.PI-BUD.yaw*D2R,0)}}
@@ -1189,6 +1190,21 @@ function buddyShadow(x,y,z){if(!BSH){const c=document.createElement("canvas");c.
  const sv=S?S.v:{x:0,y:1,z:0},h=Math.hypot(sv.x,sv.z)||1,len=Math.min(4.5,.9/Math.tan(Math.max(8,el)*D2R)),ax=-sv.x/h,az=-sv.z/h;
  BSH.position.set(x+ax*len*.45,y+.03,z+az*len*.45);BSH.scale.set(.85,1,1);BSH.scale.y=.85+len;BSH.rotation.set(-Math.PI/2,0,Math.atan2(ax,az));
  BSH.material.opacity=day*(1-.8*storm)}
+
+// ---- rocks the buddy must deal with. Rocks are placed from a hash of 5 m grid cells (see povRocks), so the same rock can be
+// recomputed anywhere without storing it. Radius ~1.3 x size; a rock's top is about 1.15 x size above the ground.
+function rocksNear(x,z,r){const C=5,out=[];for(let gx=Math.floor((x-r)/C);gx<=Math.floor((x+r)/C);gx++)for(let gz=Math.floor((z-r)/C);gz<=Math.floor((z+r)/C);gz++){
+  const h=hsh(gx*.731,gz*1.37);if(h>.42)continue;const px=(gx+hsh(gx,gz*2.1))*C,pz=(gz+hsh(gx*3.3,gz))*C;
+  if(POV.habP&&Math.hypot(px-POV.habP.x,pz-POV.habP.z)<26)continue;const sz=.08+.5*Math.pow(hsh(gx*9.1,gz*4.7),6)+.12*h;
+  if(Math.hypot(px-x,pz-z)<r+sz*1.6)out.push({x:px,z:pz,sz,rad:sz*1.3*(1+hsh(gx,gz*9)*.3),top:groundY(px,pz)+sz*1.15})}return out}
+// the ground a foot lands on: the terrain, or the top of a pebble if the foot comes down on one (he steps onto it, not through it)
+function footGround(x,z){let g=groundY(x,z);for(const k of rocksNear(x,z,.6))if(k.sz<.2&&Math.hypot(k.x-x,k.z-z)<k.rad*.8)g=Math.max(g,k.top-.02);return g}
+// steering: look 4 m ahead on his line; if a rock bigger than a pebble is in the way, step sideways just enough to pass it
+function buddyDodge(x,z,fx,fz,dt){let want=0;const rx=-fz,rz=fx;
+ for(const k of rocksNear(x+fx*3,z+fz*3,4.5)){if(k.sz<.2)continue;const ax=(k.x-x)*fx+(k.z-z)*fz,lt=(k.x-x)*rx+(k.z-z)*rz;if(ax<-1||ax>6)continue;
+  const clear=k.rad+.55;if(Math.abs(lt)<clear){const sh=(lt>=0?-1:1)*(clear-Math.abs(lt))+.0;if(Math.abs(sh)>Math.abs(want))want=sh}}
+ // ease in by distance walked (about 1.2 m to fully side-step), so it works at any playback speed
+ want=Math.max(-2.5,Math.min(2.5,want));const k=Math.min(1,Math.max(dt*.8,(BUD.lastMoved||0)/1.2));BUD.dodge=(BUD.dodge||0)+(want-(BUD.dodge||0))*k;return BUD.dodge}
 // ===== EVA buddy motion, Mars edition (Dec 2026) =====
 // Gait from dynamic similarity (Alexander's rule for walking animals): stride = 2.3 x hip height x (v^2 / (g x hip height))^0.3.
 // In Mars gravity (3.71 m/s^2) that makes strides about a third longer and steps about a quarter slower than on Earth at the same speed.
@@ -1205,6 +1221,12 @@ function legIK(B,hipName,kneeName,H,T){ // H, T in model frame; solve in the sag
  const dy=T.y-H.y,dz=T.z-H.z;let d=Math.hypot(dy,dz);d=Math.min(THIGH+SHIN-.002,Math.max(.12,d));
  const al=Math.atan2(dz,-dy),be=Math.acos(Math.min(1,Math.max(-1,(THIGH*THIGH+d*d-SHIN*SHIN)/(2*THIGH*d)))),ga=Math.acos(Math.min(1,Math.max(-1,(THIGH*THIGH+SHIN*SHIN-d*d)/(2*THIGH*SHIN))));
  boneRot(B[hipName],-(al+be),0,0);boneRot(B[kneeName],Math.PI-ga,0,0)}
+// Real human walking from motion capture: one average stride (10 strides, CMU Graphics Lab Motion Capture Database,
+// subjects 07 and 35, free for all uses), measured from joint positions and stored as 100 samples per stride
+// starting at left heel strike (models/walk-cmu.json). Used for the swinging foot's path, arm swing, elbow bend,
+// pelvis twist, roll and bob; timing is stretched to the Mars stride above and stance feet stay planted.
+const mcAt=(arr,ph)=>{const x=((ph%1)+1)%1*100,i=Math.floor(x),f=x-i;return arr[i%100]*(1-f)+arr[(i+1)%100]*f};
+const mcMean=arr=>arr.reduce((a,b)=>a+b,0)/arr.length;
 function buddyAnimate(B,o,bp,x,y,z,moved,dt){const st=BUD.st||(BUD.st={ph:0,amp:0,t:0,feet:[{},{}],g:{pt:0,wave:0,tap:0}});st.t+=dt;
  const me=POV.cam.position,lost=!!(POV.el&&POV.el.querySelector(".pv-com.lost"));
  // ---- gestures and which way to face
@@ -1224,7 +1246,8 @@ function buddyAnimate(B,o,bp,x,y,z,moved,dt){const st=BUD.st||(BUD.st={ph:0,amp:
  o.updateMatrixWorld(true);
  // ---- feet: planted in stance (62% of the stride), arcing in swing. Pass 1 finds each foot's target on the ground.
  const TG=[];
- [0,1].forEach(i=>{const f=st.feet[i],phi=(st.ph+(i?.5:0))%1,stance=phi<.62;let T;
+ const MC=BUD.MC,SF=MC?MC.stanceFrac:.62,Lr=THIGH+SHIN,kf=MC?(lam/Lr)/MC.earth.strideOverLeg:1;
+ [0,1].forEach(i=>{const f=st.feet[i],phi=(st.ph+(i?.5:0))%1,stance=phi<SF;let T;
   if(fast||a<.05||!f.P){ // standing or fast-forward: foot under the hip, a gentle cycle when moving
    const swing=Math.sin(Math.PI*2*(st.ph+(i?.5:0)))*.31*lam*a;const wx=x+fwdX*swing+(i?rgX:-rgX)*.15,wz=z+fwdZ*swing+(i?rgZ:-rgZ)*.15;
    f.P=new THREE.Vector3(wx,groundY(wx,wz),wz);f.st=stance;T=f.P.clone()}
@@ -1235,20 +1258,32 @@ function buddyAnimate(B,o,bp,x,y,z,moved,dt){const st=BUD.st||(BUD.st={ph:0,amp:
    // safety: a planted foot that ends up out of reach (a jump in time, a sharp turn) is lifted and placed again
    if(stance&&Math.hypot(f.P.x-x,f.P.z-z)>(THIGH+SHIN)*.9){f.P=new THREE.Vector3(x+(i?rgX:-rgX)*.15,0,z+(i?rgZ:-rgZ)*.15);f.P.y=groundY(f.P.x,f.P.z)}
    if(stance)T=f.P.clone();
-   else{const u=(phi-.62)/.38,rem=(1-phi)*lam+.31*lam,lx=x+fwdX*rem+(i?rgX:-rgX)*.15,lz=z+fwdZ*rem+(i?rgZ:-rgZ)*.15;
-    f.land=new THREE.Vector3(lx,groundY(lx,lz),lz);const s0=f.lift||f.P,k=u*u*(3-2*u);
-    T=s0.clone().lerp(f.land,k);T.y+=Math.sin(Math.PI*u)*.09}}   // about 9 cm of toe clearance
+   else{const u=(phi-SF)/(1-SF),rem=(1-phi)*lam+(SF/2)*lam,lx=x+fwdX*rem+(i?rgX:-rgX)*.15,lz=z+fwdZ*rem+(i?rgZ:-rgZ)*.15;
+    f.land=new THREE.Vector3(lx,footGround(lx,lz),lz);const s0=f.lift||f.P,k=u*u*(3-2*u);
+    T=s0.clone().lerp(f.land,k);T.y+=Math.sin(Math.PI*u)*.09;   // synthetic arc (fallback): about 9 cm of toe clearance
+    if(MC){ // recorded ankle path relative to the hip, scaled to this leg and the Mars stride, settling onto the footprint at the end
+     const sd=i?"R":"L",hp=o.localToWorld(_vB.copy(B.root.userData.p0).add(B[i?"hipR":"hipL"].position)),af=mcAt(MC["ankF"+sd],phi)*Lr*kf,au=mcAt(MC["ankU"+sd],phi)*Lr;
+     const mx=hp.x+fwdX*af+(i?rgX:-rgX)*.05,mz=hp.z+fwdZ*af+(i?rgZ:-rgZ)*.05,my=Math.max(footGround(mx,mz),hp.y+au-ANK);
+     const w=u<.7?1:1-sst(.7,1,u);T=new THREE.Vector3(mx,my,mz).lerp(T,1-w)}}}
   T.y+=ANK;TG.push(o.worldToLocal(T))});
  // Pass 2: the pelvis sinks just enough for both legs to reach (lowest when the feet are far apart, as in a real walk)
  const R=B.root,reach=(THIGH+SHIN)*.985;let need=0;
  [0,1].forEach(i=>{const hp=_vB.copy(R.userData.p0).add(B[i?"hipR":"hipL"].position),T=TG[i],hz=T.z-hp.z,avail=Math.sqrt(Math.max(0,reach*reach-hz*hz));need=Math.max(need,(hp.y-T.y)-avail)});
  R.position.copy(R.userData.p0);R.position.y-=Math.max(0,need);R.position.y+=.003*breath;
- boneRot(R,.03*a,(.05*Math.sin(st.ph*Math.PI*2)*a),.02*Math.sin(st.ph*Math.PI*2)*a);o.updateMatrixWorld(true);
- // Pass 3: solve each leg in the pelvis frame
- [0,1].forEach(i=>{const T=o.localToWorld(TG[i].clone());R.worldToLocal(T);legIK(B,i?"hipR":"hipL",i?"kneeR":"kneeL",_vA.copy(B[i?"hipR":"hipL"].position),T)});
+ if(MC){R.position.y+=mcAt(MC.pelY,st.ph)*Lr*a*.6;boneRot(R,.03*a,mcAt(MC.yaw,st.ph)*a*kf,-mcAt(MC.roll,st.ph)*a*.8)}
+ else boneRot(R,.03*a,(.05*Math.sin(st.ph*Math.PI*2)*a),.02*Math.sin(st.ph*Math.PI*2)*a);
+ o.updateMatrixWorld(true);
+ // Pass 3: solve each leg in the body's untwisted frame (the pelvis twists and rolls as in the recording), then cancel the
+ // pelvis rotation at the hip so a planted foot does not get dragged by the twist
+ const qInv=R.quaternion.clone().invert();
+ [0,1].forEach(i=>{const hb=B[i?"hipR":"hipL"],H=_vA.copy(hb.position).applyQuaternion(R.quaternion).add(R.position),T=TG[i];
+  const dy=T.y-H.y,dz=T.z-H.z;let d=Math.hypot(dy,dz);d=Math.min(THIGH+SHIN-.002,Math.max(.12,d));
+  const al=Math.atan2(dz,-dy),be=Math.acos(Math.min(1,Math.max(-1,(THIGH*THIGH+d*d-SHIN*SHIN)/(2*THIGH*d)))),ga=Math.acos(Math.min(1,Math.max(-1,(THIGH*THIGH+SHIN*SHIN-d*d)/(2*THIGH*SHIN))));
+  _qq.setFromEuler(_eB.set(-(al+be),0,0));hb.quaternion.copy(hb.userData.q0).multiply(qInv).multiply(_qq);boneRot(B[i?"kneeR":"kneeL"],Math.PI-ga,0,0)});
  // ---- arms: swing opposite the legs (scaled to the stride), then gestures on top
  const swA=thSw*.75;[["shL","elL",.5,1],["shR","elR",0,-1]].forEach(([sh,el,o2,sd])=>{const s=Math.sin(Math.PI*2*(st.ph+o2));
   let ax=-swA*s*a+.02*breath,ae=(.08+.1*Math.max(0,-s))*a,az=0;
+  if(MC){const sd2=sh==="shL"?"L":"R",A=MC["sh"+sd2],E=MC["el"+sd2];ax=-(mcAt(A,st.ph)-mcMean(A))*a*Math.max(.8,kf)*1.2+.02*breath;ae=-(mcAt(E,st.ph)-mcMean(E))*a+.06*a}
   if(sd<0){ // right arm does the gestures
    const pt=G.pt,wv=G.wave,tp=G.tap,wag=Math.sin(st.t*7);
    ax=ax*(1-pt)+(-.35)*pt;ae=ae*(1-pt)+(-.15)*pt;                                   // point at the ground near the stop
@@ -1334,7 +1369,7 @@ function povBuild(){if(POV.el)return;const el=document.createElement("div");el.c
   <span class="pv-clk" data-p="clk"></span>
   <select class="pv-scn" aria-label="Practice situation"><option value="">Nominal</option><option value="storm">Dust storm</option><option value="solar">Solar event</option><option value="leak">Suit leak</option></select>
   <button type="button" class="pv-snd" aria-pressed="false">Sound</button><button type="button" class="pv-map">Map</button><button type="button" class="pv-x" aria-label="Leave helmet view">Exit</button></div>
- <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>Your arms and gloves, and your EVA buddy walking a few metres ahead (EVAs are done in pairs): NASA's Z2 planetary spacesuit prototype, a real NASA 3D model. The arms are cut from it at the elbow and raised into view. Your buddy has a skeleton we added: his stride and step rate follow Mars gravity, his feet stay planted and land on the real terrain, and he gestures (points at a stop, waves at the finish, taps his helmet if the radio drops). The motion is animated by us, not motion-captured. Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
+ <div class="pv-real" hidden><b>What is real here</b><p>Ground shape: real elevation data (the same used to plan the route). Ground colour: tinted from the NASA Viking colour mosaic. Sun position: computed for the planned date and time, drawn at its real size from Mars (0.35° across, about two-thirds of what we see from Earth). Moons: Phobos and Deimos at their real orbit sizes and speeds, lit by the real sun so their phases are right, and dark when they pass into Mars's shadow. Each is drawn at least about twice its real size so it shows on screen. Where each is along its orbit is a guess, not an ephemeris. Mini-map: the real map.</p><p>Your arms and gloves, and your EVA buddy walking a few metres ahead (EVAs are done in pairs): NASA's Z2 planetary spacesuit prototype, a real NASA 3D model. The arms are cut from it at the elbow and raised into view. Your buddy has a skeleton we added: his stride and step rate follow Mars gravity, his feet stay planted and land on the real terrain (or step onto pebbles), he steps around bigger rocks, his leg, arm and hip motion comes from real human motion capture (CMU Graphics Lab Motion Capture Database), and he gestures (points at a stop, waves at the finish, taps his helmet if the radio drops). The capture is of ordinary walking on Earth, re-timed for Mars gravity; it is not a recording of a suited astronaut. Decorative: everyday dust haze, afternoon dust devils (common on Mars, but not placed from data) and the sound (breathing, suit fan, thin muffled wind, radio static when the link drops).</p>
   <p>Readouts: simulated from the planner's model (oxygen, water, battery, suit time). Suit pressure: NASA EMU operating pressure, 29.6 kPa (4.3 psi). CO₂ and heart rate: illustrative only (SIM).</p>
   <p>Decorative, not data: small rocks, fine ground texture, the habitat, the gloves, storm dust.</p></div>
  <div class="pv-hint" aria-hidden="true">Drag to look around</div>`;

@@ -62,6 +62,7 @@ It layers data from six NASA missions (Viking, Mars Global Surveyor, Mars Odysse
 - NASA Worldview: Earth imagery, kept separate from the Mars map (explained in the app's About the data panel): https://worldview.earthdata.nasa.gov/
 - NASA EMU Hardware Data Book (ESOC-13 Rev V); Ogilvie et al., Mars Portable Life Support System Status and Plan (ICES-2026-126); Ogilvie & Swartout, Mars Spacesuit Mass Requirements (ICES-2026)
 - NASA 3D Resources: Z2 Spacesuit model (github.com/nasa/NASA-3D-Resources)
+- CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), walking trials 07_01 and 35_01–35_04 via the BVH conversion by B. Hahne; free for all uses. The database was created with funding from NSF EIA-0196217.
 - IAU/USGS Gazetteer of Planetary Nomenclature
 - SWIM project: subsurface ice consistency maps (60°N to 60°S)
 - Mars Odyssey Neutron Spectrometer, Averaged Neutron Data v2 (NASA PDS Geosciences Node, ODY-M-GRS-5-AND): epithermal neutron counts averaged over local-summer seasons of Mars Years 26–33, used for ice beyond 60°. Fewer epithermal neutrons mean more hydrogen; the app turns this into a relative index and scales it to SWIM where the two overlap (correlation r = 0.78). Coarse: 5° grid, about 300 km.
